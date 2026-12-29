@@ -1,0 +1,15 @@
+# Pinned recompiler framework for the Gargoyle's Quest (GB) recomp.
+#
+# The toolchain is NOT vendored into this repo. Clone it locally into ./gbrecomp
+# and check out the commit below, then build it (see scripts/regen.sh). License
+# of the whole gb-recompiled family is MIT (not PolyForm) — verified at clone
+# 2026-12-28; its copyright notice must be preserved in any distribution.
+
+gb-recompiled      = 1a11a309cdc9e01aa58447bdaf43b291efa346db
+gb-recompiled-url  = https://github.com/sp00nznet/gb-recompiled
+gb-recompiled-base = https://github.com/arcanite24/gb-recompiled   # upstream (MIT)
+
+# gb-recompiled submodules, also pinned:
+imgui  = ba84d2d37253c89b17b2cb7b357e130093b79ef5
+enet   = 2662c0de09e36f2a2030ccc2c528a3e4c9e8138a
+mgbdis = 177d4c4cf7068790074fe2fb26d130384c048f65

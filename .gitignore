@@ -1,0 +1,54 @@
+# Generated recompiler output — derived from a copyrighted ROM. Never commit.
+/src/gen/
+/out/
+/recomp_out/
+
+# The ROM itself, in every form. Players supply their own.
+*.gb
+*.gbc
+*.sav
+
+# The pinned recompiler toolchain is cloned locally and pinned by
+# framework_pins.txt — not vendored into this repo.
+/gbrecomp/
+
+# Build trees and packaged output
+/build/
+/build-*/
+/dist/
+/saves/
+
+# Local machine state written beside the executable or in the repo root:
+# the cached ROM path, keybinds, settings. One machine's, not the project's.
+/rom.cfg
+/keybinds.ini
+/config.ini
+/bindings.cfg
+/imgui.ini
+
+.DS_Store
+/old/
+/test/build/
+*.state
+*.ppm
+
+# first trials (statically recompiled, 2026-12-28/29)
+/src/
+/test/
+/scripts/
+/data/
+/tools/patch_*.py
+/tools/extract_colors.py
+/tools/gen_color_header.py
+/docs/COLOR_LAYER.md
+*.v1
+
+# play: the ROM link, saved moments (game memory) and pictures; notes from a guide
+/play/roms/
+/play/out/
+/play/route.md
+*.pkl
+*.png
+*.so
+__pycache__/
+/.recomp.json

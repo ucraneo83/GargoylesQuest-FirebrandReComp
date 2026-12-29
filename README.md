@@ -1,0 +1,31 @@
+# Gargoyle's Quest, native (Firebrand ReComp)
+
+The Game Boy game *Gargoyle's Quest* (Capcom, 1990) as a program for the Steam Deck, Linux and Windows, in the colours of our
+Gargoyle's Quest DX. **You supply your own ROM**; there is no ROM, no game data and no code made from the ROM in here.
+
+ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's guide: [docs/release/README.txt](docs/release/README.txt).
+
+## How it works
+- `runtime/`: processor, picture and sound from [gb-recompiled](https://github.com/sp00nznet/gb-recompiled) (MIT), commit in
+  `framework_pins.txt`, written by `tools/make_runtime.py` with our changes marked `GQ`. Used interpreter-only: the program reads the
+  player's ROM while it runs, so nothing derived from the game is shipped and nothing is compiled on the player's machine.
+- `color/`: every byte the game copies is followed from the ROM to video memory, so each tile is known by its ROM address; tables from
+  Gargoyle's Quest DX (`tools/gen_color_data.py`) give its palette.
+- The redrawn tiles of DX (blue wings, scenery) are changed versions of the game's own and are not in here. The program applies the
+  player's copy of the public DX patch to the ROM in memory and takes them from the result (`core_dx`, `gq_dx_set`).
+- `host/`: window, sound, controllers, menu, save states, reduced flashing, God mode for testing.
+
+## Build and test (WSL)
+    python3 tools/make_runtime.py gbrecomp      # only after a change of the pinned commit or of our changes
+    tools/build.sh                              # build-rc (Deck, Linux) and build-win
+    tests/check.sh build-rc/GargoylesQuest ROM
+    python3 tests/compare_dx.py build-rc/GargoylesQuest ROM out/dx DX.ips   # every place beside the DX build
+    python3 tests/compare_shades.py build-rc/GargoylesQuest ROM out/shades  # the original's shades beside our Game Boy core
+    python3 tests/lockstep.py build-rc/GargoylesQuest ROM 12000 1           # memory and picture after every frame beside the reference core
+    python3 tests/god.py build-rc/GargoylesQuest ROM                        # God mode
+    python3 tools/pack.py ROM                   # both packages in dist/
+
+The reference core for `lockstep.py` and `clock.py` is in `tests/core` (from Gargoyle's Quest DX, MIT); build it there with
+`g++ -O2 -shared -fPIC -w -o gbcore.so gb.cpp`. `play/` plays the game by script on that core.
+
+Credits and licences: [CREDITS.md](CREDITS.md), [LICENSE](LICENSE). What this project adds was built with Claude, from Anthropic, under the maintainer's supervision.

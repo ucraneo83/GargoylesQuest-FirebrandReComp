@@ -1,0 +1,15 @@
+# Gargoyle's Quest, native: what to try (version @V@)
+
+1. **Start** on the Deck, first in Desktop Mode, then from Gaming Mode. Does it find the ROM beside it?
+2. **Buttons**: pad, stick, jump, fire, Start, Select; right stick press opens Settings.
+3. **Picture**: is it sharp and full screen? Try Size > Full height.
+4. **Sound**: music and effects without cracks, also after some minutes.
+5. **Colours**: the opening, the first stage, the map, the first town. Take a picture of anything in a wrong colour.
+   With the DX patch beside the ROM: does the start screen say "DX pictures: yes", and are his wings blue? Look at him standing,
+   walking, flying, on a wall and shooting.
+6. **Saving**: save in a place, play on, load it. Quit in the middle of a stage and choose Continue.
+7. **Sleep**: put the Deck to sleep during play and wake it.
+8. **God mode** (Settings > Testing) for quick runs: get hit, fall into a pit. He should lose nothing and stand on safe ground again.
+9. **Reduced flashing** on: play a while. Doors, fades and menus should look normal.
+
+Not run on Windows yet: any word on that version helps.

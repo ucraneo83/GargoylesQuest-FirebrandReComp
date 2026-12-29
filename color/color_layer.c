@@ -1,0 +1,219 @@
+/* See color_layer.h. Rules follow Gargoyle's Quest DX (src/bank0.asm, bank8.asm, ink, strip, lava,
+ * places, letters, cast; MIT). This native version was built with Claude under supervision. */
+#include "color_layer.h"
+#include "color_data.h"
+#include <string.h>
+#include <stdio.h>
+
+int gq_color_on = 1;
+int gq_no_sprite_limit = 0;
+uint32_t gq_src = 0;
+
+int gq_dx_on = 1;
+static const uint8_t *dx;                                  /* the player's DX image */
+static uint8_t bank1[384][16];                             /* DX's redrawn tiles for the present tile set */
+static int bank1_set = -1, busy;
+#define B8(a)  (0x20000 + (a) - 0x4000)                    /* places in that image: ROM banks 8, 9, 11 */
+#define B11(a) (0x2C000 + (a) - 0x4000)
+#define LETTERS 16                                         /* class: READY, GAME OVER */
+void gq_dx_set(const uint8_t *image) { dx = image; bank1_set = -1; }
+int gq_dx_active(void) { return dx && gq_dx_on && gq_color_on; }
+
+#define FONT 0x80000000u
+static struct {
+    uint32_t wram[0x2000];    /* ROM offset + 1 each work RAM byte was copied from */
+    uint32_t tile[384];       /* ROM address + 1 of each tile in video memory; FONT = letters */
+    int32_t  scene;           /* number of the tile set, as in DX: +$60 for the second halves */
+    int32_t  cast;            /* a list of the ending's scenes set the scene */
+} S;
+
+static uint8_t bgc[384], obc[384];
+static int dirty = 1;
+static int cam_x, cam_y;
+static const GQPlace *place;
+
+void gq_color_reset(void) { memset(&S, 0, sizeof S); gq_src = 0; dirty = 1; busy = 0; }
+size_t gq_color_state_size(void) { return sizeof S; }
+void gq_color_state_get(void *o) { memcpy(o, &S, sizeof S); }
+void gq_color_state_set(const void *i) { memcpy(&S, i, sizeof S); gq_src = 0; dirty = 1; }
+void gq_color_refresh(void) { dirty = 1; bank1_set = -1; }
+int gq_scene_now(void) { return S.scene; }
+
+void gq_note_read(GBContext *ctx, uint16_t a) {
+    if (a >= 0xC760 && a < 0xC770) gq_src = 0;         /* moving fire, lava, grass: the next picture of a tile keeps its palette */
+    else if (a < 0x4000) gq_src = a + 1u;
+    else if (a < 0x8000) gq_src = (uint32_t)ctx->rom_bank * 0x4000u + a - 0x4000u + 1u;
+    else if (a >= 0xC000 && a < 0xE000) gq_src = S.wram[a - 0xC000];
+    else gq_src = 0;
+}
+
+void gq_note_write(GBContext *ctx, uint16_t a) {
+    (void)ctx;
+    if (a >= 0xC000 && a < 0xE000) { S.wram[a - 0xC000] = gq_src; return; }
+    if (a < 0x8000 || a >= 0x9800 || !gq_src) return;
+    uint32_t rom = gq_src - 1, off = a & 15; int slot = (a - 0x8000) >> 4; uint32_t v;
+    if (rom >= 0x14000 && rom < 0x14200) { if (slot < 0xC0 || slot > 0xFF) return; v = FONT; }  /* letters: one bit a dot in the ROM */
+    else if (rom >= off && ((rom - off) & 15) == 0) v = rom - off + 1;
+    else return;
+    if (S.tile[slot] != v) { S.tile[slot] = v; dirty = 1; }
+}
+
+void gq_on_scene_load(GBContext *ctx) {
+    int s = gb_read8(ctx, 0xDF00);
+    if ((ctx->hl & 0xFF) == 0xA5) s += 0x60;
+    s &= 0xFF;
+    if (s != S.scene || S.cast) { S.scene = s; S.cast = 0; dirty = 1; }
+}
+
+static int in(uint32_t a, uint32_t lo, uint32_t n) { return a >= lo && a < lo + n; }
+
+/* a list of tiles: address (high, low), 16 bytes; 0 ends */
+static void take(const uint8_t *q, const uint8_t *end) {
+    while (q + 18 <= end && *q) {
+        int slot = ((q[0] << 8 | q[1]) - 0x8000) >> 4;
+        if (slot >= 0 && slot < 384) memcpy(bank1[slot], q + 2, 16);
+        q += 18;
+    }
+}
+static void redrawn(int set) {
+    if (!dx || set == bank1_set) return;
+    if (bank1_set < 0) { memset(bank1, 0, sizeof bank1); take(dx + 0x24000, dx + 0x28000); }     /* tiles of earlier sets stay, as in DX */
+    const uint8_t *t = dx + B8(0x7A50) + 2 * set; int a = t[0] | t[1] << 8;
+    if (a >= 0x4000 && a < 0x8000) take(dx + B8(a), dx + 0x24000);
+    bank1_set = set;
+}
+
+static void classes(void) {
+    int set = GQ_SCENE_SET[S.scene & 0xFF], sc = S.scene;
+    for (int s = 0; s < 384; s++) {
+        uint32_t t = S.tile[s]; int b = 0, o = 0;
+        if (t == FONT) { b = 0; o = 7; }
+        else if (t) {
+            uint32_t a = t - 1;
+            if (a >= 0x18000 && a < 0x20000) { 
+                int i = (a - 0x18000) >> 4, c = GQ_CLASS[i]; b = c & 7; o = c >> 4;
+                if (dx && gq_dx_on) { c = dx[B8(0x5800) + i]; b = c & 15; o = c >> 4; }     /* 8: redrawn */
+                if (o == 8 && in(a, 0x1cc00, 0x90)) o = LETTERS;
+            }
+            else if (a >= 0x14200 && a < 0x14400) { int i = (a - 0x14000) >> 4; if (i >= 0x20 && i < 0x27) b = o = 2; else { b = 5; o = 4; } }
+            else b = o = 2;
+            /* what one tile set needs beyond the common table */
+            if (set == GQ_SET_CITY) {
+                if ((b & 7) == 5 && !in(a, 0x1ef40, 0x40)) b = 0;
+                if (gq_dx_active() && in(a, 0x1d000, 0x20)) b = 8;
+                if (in(a, 0x1ea80, 0x40) || in(a, 0x1eb00, 0x40)) b = 5;
+                if (in(a, 0x1d020, 0x20)) b = 0;
+            } else if (set == GQ_SET_TOWER) { if (sc < 2 && in(a, 0x1ed40, 0x40)) b = 4; }
+            else if (set == GQ_SET_ROAD) { if (in(a, 0x1ea80, 0x40) && s >= 256) b = 3; if (gq_dx_active() && in(a, 0x1d000, 0x20)) b = 14; }
+            else if (set == GQ_SET_CAVE) { if (in(a, 0x1a6c0, 0x40)) b = 6; }
+            else if (set == GQ_SET_TOWN || set == GQ_SET_ROOM || set == GQ_SET_DEN) { if (sc < 0x37 && in(a, 0x198c0, 0x40)) b = 4; }
+        }
+        bgc[s] = (uint8_t)b; obc[s] = (uint8_t)o;
+    }
+    if (S.cast && sc == 0) bgc[0xD0] = bgc[0xD1] = 0;               /* D and E of FIREBRAND in the ending */
+    if (obc[0x40] == LETTERS) obc[0xC8] = LETTERS;                              /* the blank between READY's blinks */
+    else if (obc[0xC8] == LETTERS) obc[0xC8] = (sc >= 0x24 && sc < 0x60) ? 7 : 0;
+    if (sc == 0x25) obc[0x9F] = 7;
+    redrawn(set);
+    dirty = 0;
+}
+
+void gq_tile_row(GBContext *ctx, int slot, int obj, int row, uint8_t *lo, uint8_t *hi) {
+    if (!gq_dx_active()) return;
+    int c = obj ? obc[slot] : bgc[slot]; uint32_t a = S.tile[slot] - 1;
+    if (c & 8) {
+        const uint8_t *t = bank1[slot] + row * 2;
+        int fire = S.scene == 5 ? 0x178 : S.scene == 0 || S.scene == 0x60 ? 0x168 : 1000;
+        if (!obj && slot >= fire && slot < fire + 4) t = dx + B8(0x7F00) + (ctx->wram[0x26A] >> 3 & 3) * 64 + (slot - fire) * 16 + row * 2;
+        *lo = t[0]; *hi = t[1]; return;
+    }
+    if (slot >= 256 || a < 0x18000 || a >= 0x20000) return;
+    int i = (a - 0x18000) >> 4, m = dx[B11(0x5800) + i];    /* the light line round the characters */
+    if (!m) return;
+    if (m >= 0x7C && m < 0x80) { const uint8_t *t = dx + B11(0x4DC0) + (m - 0x7C) * 16 + row * 2; *lo = t[0]; *hi = t[1]; return; }
+    const uint8_t *base = dx + B11(0x57F0) + (i >> 8) * 2; int at = (base[0] | base[1] << 8) + ((m & 127) - 1) * 8 + row;
+    if (at < 0x4000 || at >= 0x8000) return;
+    *lo &= dx[B11(at)]; if (!(m & 128)) *hi &= dx[B11(at)];
+}
+
+/* an eight by eight tile has three colours: where arm and folded wing share one, DX puts the wing in a second sprite */
+int gq_wing_behind(GBContext *ctx, int slot) { (void)ctx; return gq_dx_active() && obc[slot] == 9 ? dx[B11(0x4F00) + slot] : 0; }
+void gq_wing_row(int t, int row, uint8_t *lo, uint8_t *hi) { *lo = bank1[t][row * 2]; *hi = bank1[t][row * 2 + 1]; }
+
+/* DX's redrawn figure wants one order of drawing; the original turns it round every four pictures so that sprites lost on a full line take turns */
+int gq_draw_order(GBContext *ctx) {
+    const uint8_t *w = ctx->wram;
+    if (!gq_dx_active()) return 0;
+    if ((w[0x26A] & 3) == 3) {
+        int most = 0; int8_t n[176] = {0};
+        for (int i = 0; i < 40; i++) { int y = w[i * 4]; if (y > 0 && y < 160) for (int k = y; k < y + 8; k++) if (++n[k] > most) most = n[k]; }
+        busy = w[0x7CB] >= 0xA0 || (most > 10 && !gq_no_sprite_limit);
+    }
+    return !busy;
+}
+
+static const uint8_t CAST[][2] = {{0x14,0x24},{0x2f,0},{0x2d,2},{0x2c,3},{0x2b,4},{0x2a,0x21},{0x31,0},{0x32,0},{0x30,0x24}};
+
+void gq_line_begin(GBContext *ctx, uint8_t scx, uint8_t scy) {
+    const uint8_t *w = ctx->wram;
+    int list = w[0x7AF] & 0x7F;      /* $c7af: the ending loads its scenes by a list of graphics */
+    if (list) for (unsigned i = 0; i < sizeof CAST / sizeof *CAST; i++)
+        if (CAST[i][0] == list && (S.scene != CAST[i][1] || !S.cast)) { S.scene = CAST[i][1]; S.cast = 1; dirty = 1; }
+    if (dirty) classes();
+    int x = w[0x364] | w[0x365] << 8, y = w[0x362] | w[0x363] << 8;
+    cam_x = x + (int8_t)(scx - (x & 255)); cam_y = y + (int8_t)(scy - (y & 255));
+    place = NULL;
+    for (unsigned i = 0; i < sizeof GQ_PLACES / sizeof *GQ_PLACES; i++)
+        if (S.scene >= GQ_PLACES[i].lo && S.scene <= GQ_PLACES[i].hi) { place = &GQ_PLACES[i]; break; }
+}
+
+/* the game fades by its palette registers; in colour the picture goes to white in the same steps */
+static uint32_t lighter(uint32_t c, int step) {
+    static const int K[4] = {0, 102, 184, 255};
+    int k = K[step], r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+    r += (255 - r) * k / 255; g += (255 - g) * k / 255; b += (255 - b) * k / 255;
+    return 0xFF000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
+}
+static int fade(uint8_t p) { return p == 0x18 || p == 0x08 ? 1 : p == 0x04 ? 2 : p == 0x00 ? 3 : 0; }
+
+uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int window, int x, int y) {
+    (void)ctx;
+    int set = GQ_SCENE_SET[S.scene & 0xFF], cls = bgc[slot] & 7, step;
+    if (bgp == 0x93 && (S.scene == 0 || S.scene == 0x22) && !ctx->wram[0x57F]) bgp = 0x6C;    /* the lightning in the ending is over */
+    step = fade(bgp);
+    if (window && slot >= 256) cls = 0;                             /* blank spaces of the window */
+    int shade = (step ? 0x6C : bgp) >> (raw * 2) & 3;
+    const uint32_t *p = GQ_BG_SETS[set][cls];
+    if (bgp == 0x93 && set == GQ_SET_TITLE) p = GQ_FLASH[cls];
+    if (cls == 3 && (S.scene == 0x0F || S.scene == 0x10)) p = GQ_LAVA;
+    if (cls == 1 && shade == 0 && !step && (S.scene == 8 || S.scene == 9)) return 0xFF000000u;
+    if (cls == 5 && place && !window) {
+        int col = (cam_x + x) >> 4 & 255, row = (cam_y + y) >> 4 & 255;
+        for (int i = place->first; i < place->first + place->count; i++)
+            if (GQ_BLOCKS[i][0] == row && ((col - GQ_BLOCKS[i][1]) & place->mask) < GQ_BLOCKS[i][2]) { p = place->col; break; }
+    }
+    return lighter(p[shade], step);
+}
+
+uint32_t gq_color_obj(GBContext *ctx, int slot, uint8_t raw, uint8_t obp0, uint8_t obp1, int number) {
+    int cls = obc[slot];
+    if (number < 2 && ctx->oam[6] == 0xC9 && slot >= 0xC8) return lighter(slot == 0xC9 ? GQ_OBJ[1][1] : GQ_OBJ[1][0], fade(obp0));   /* the moving end of the wing bar */
+    if (cls == LETTERS) raw = raw == 2 ? 2 : 4 - raw;               /* READY, GAME OVER: white on black */
+    cls &= 7;
+    uint8_t obp = cls == 6 ? obp1 : obp0; int step = fade(obp);
+    int shade = 4 - raw;                                            /* 1 black, 2 dark, 3 light */
+    if (cls == 6 && (obp == 0xBC || obp == 0xFC)) shade = obp >> (raw * 2) & 3;
+    if (shade == 0) return 0xFFFFFFFFu;
+    if (cls == 7 && !(S.scene >= 0x24 && S.scene < 0x60)) return gq_wing_color(raw, obp0);
+    return lighter((cls == 7 ? GQ_INK : GQ_OBJ[cls])[3 - shade], step);
+}
+uint32_t gq_wing_color(uint8_t raw, uint8_t obp0) {
+    uint32_t c = GQ_OBJ[7][raw - 1];
+    if (raw == 3 && (S.scene == 0 || S.scene == 0x22)) c = 0x5a739c;     /* before the grey bricks of the burning city: a little lighter */
+    return lighter(c, fade(obp0));
+}
+/* for tests: class of each tile as sprite (256) and background (384), and where it came from */
+void gq_color_dump(FILE *f) {
+    if (dirty) classes();
+    for (int i = 0; i < 384; i++) fprintf(f, "%d %d %x\n", obc[i] == LETTERS ? 8 : obc[i], bgc[i], (unsigned)S.tile[i]);
+}

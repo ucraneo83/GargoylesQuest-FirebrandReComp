@@ -1,0 +1,34 @@
+# ROM identity for Gargoyle's Quest (Game Boy) — the single source of truth.
+#
+# Read by the build, scripts/regen.sh, and any release packaging so a revision
+# change is made once, here. Format is `key = value`, one per line; `#` starts a
+# comment. Leaving a digest empty means the build cannot verify a ROM it is
+# handed — it will say so rather than accept it.
+#
+# NOTE: the player supplies their own ROM. This project ships NO game data.
+# These digests only let the build confirm the ROM it is handed is the one the
+# recompiler bring-up targets (USA/Europe DMG release).
+
+display_name    = Gargoyle's Quest
+rom_file        = Gargoyle's Quest (USA, Europe).gb
+# Hashes of the bare 128 KiB image (Game Boy carts carry no copier header).
+expected_crc32  = 0030e61f
+expected_md5    = 63e3f5f4b90f17bdf6d2f2aed515e248
+expected_sha1   = 1da5834cd7cea711195cd8581614c5022da768b7
+expected_sha256 = ad6f9fe97a40418279d3b834a64d9c6c52c0da209f430718f2bd02611892326f
+rom_size        = 131072
+# Cartridge header facts read from the bytes (0x100-0x14F), 2026-12-28:
+#   title (0x134)      = "GARGOYLE'S"
+#   cgb_flag (0x143)   = 00   -> DMG-only, no Game Boy Color registers
+#   sgb_flag (0x146)   = 00   -> no Super Game Boy features
+#   cart_type (0x147)  = 01   -> MBC1 (no RAM, no battery)
+#   rom_size (0x148)   = 02   -> 128 KiB (8 x 16 KiB banks)
+#   ram_size (0x149)   = 00   -> no cartridge RAM
+#   destination (0x14a)= 01   -> non-Japanese (USA / Europe)
+mapper          = MBC1
+cgb             = none
+sram            = none
+save            = password (no battery save)
+region          = USA, Europe
+# Stable id a mod/colour package targets. Stays constant across revisions.
+game_id         = gargoyles-quest-usa
