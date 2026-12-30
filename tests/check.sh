@@ -13,7 +13,7 @@ S="BOOT\nWARP 0 0 0\nRUN 200\nHASH\n"
 [ "$(run "$S" | grep hash)" != "$(printf "$S" | "$P" --script - --rom "$R" --data-dir "$T" --no-dx 2>/dev/null | grep hash)" ]; ok "the DX pictures are there, and not without them" $? 0
 if [ $# -ge 3 ]; then O=$(realpath "$3")
   printf "RUN 900\nSAVE $T/old.state\nRUN 60\nHASH\n" | "$O" --script - --rom "$R" --data-dir "$T" 2>/dev/null >"$T/o"
-  ok "a save of the build before still loads" "$(run "LOAD $T/old.state\nRUN 60\nHASH\n")" "load 1
-$(grep hash "$T/o")"
+  ok "a save of the build before still loads" "$(run "LOAD $T/old.state\nRUN 60\nHASH\n" | sed 's/^hash [^ ]*/memory/')" "load 1
+$(grep hash "$T/o" | sed 's/^hash [^ ]*/memory/')"      # the picture may have changed, the game not
 fi
 rm -rf "$T"; [ $f = 0 ] && echo "ALL OK" || { echo "SOMETHING FAILED"; exit 1; }
