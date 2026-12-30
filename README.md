@@ -23,6 +23,7 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
     python3 tests/compare_shades.py build-rc/GargoylesQuest ROM out/shades  # the original's shades beside our Game Boy core
     python3 tests/lockstep.py build-rc/GargoylesQuest ROM 12000 1           # memory and picture after every frame beside the reference core
     python3 tests/god.py build-rc/GargoylesQuest ROM                        # God mode
+    python3 tests/suspend.py build-rc/GargoylesQuest ROM                    # sleep and wake, as on the Steam Deck
     python3 tools/pack.py ROM                   # both packages in dist/
 
 The reference core for `lockstep.py` and `clock.py` is in `tests/core` (from Gargoyle's Quest DX, MIT); build it there with
