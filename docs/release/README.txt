@@ -7,12 +7,17 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     Every background checked for colour seams. Towns and rooms:
-                     holes in roofs and floors, boulders, gravestones and the
-                     trees round the well have the colour of the ground they
-                     stand on. The caves have a dark brown floor, so that it can be
-                     told from the walls. A full disk cannot empty the settings any more.
-                     Saves of the builds before work.
+                     The DX setting looks exactly like our DX ROM: colours in the
+                     Game Boy Color's steps, the fire in the windows, two spots
+                     of sand on the map. Stones falling out of a bridge stay
+                     grey on every road. The program takes only the original
+                     ROM (or a zip with it), no DX files: the DX pictures are in
+                     it. Saves of the builds before work.
+  0.4.3   2026-12-30   Steam Deck / Linux 29849C52, Windows 45CCF025, Android
+                     C37C30F1. The caves have a dark brown floor, so that it can
+                     be told from the walls; boulders, gravestones and the trees
+                     round the well stand on the right ground. A full disk
+                     cannot empty the settings any more.
   0.4.2   2026-12-30   Steam Deck / Linux B098EE3C, Windows D7B0BA66, Android
                      F9F6991C. Firebrand's blue wings and the redrawn scenery
                      are in the program now, no DX patch is needed. Stones falling
