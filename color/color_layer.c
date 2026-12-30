@@ -39,6 +39,7 @@ void gq_color_state_get(void *o) { memcpy(o, &S, sizeof S); }
 void gq_color_state_set(const void *i) { memcpy(&S, i, sizeof S); gq_src = 0; dirty = 1; bank1_set = -1; gq_order_reset(); }
 void gq_color_refresh(void) { dirty = 1; bank1_set = -1; }
 int gq_scene_now(void) { return S.scene; }
+uint32_t gq_tile_from(int slot) { return S.tile[slot]; }
 
 void gq_note_read(GBContext *ctx, uint16_t a) {
     if (a >= 0xC760 && a < 0xC770) gq_src = 0;         /* moving fire, lava, grass: the next picture of a tile keeps its palette */
@@ -240,7 +241,7 @@ uint32_t gq_color_obj(GBContext *ctx, int slot, uint8_t raw, uint8_t obp0, uint8
     cls &= 7;
     uint8_t obp = cls == 6 ? obp1 : obp0; int step = fade(obp);
     int shade = 4 - raw;                                            /* 1 black, 2 dark, 3 light */
-    if (cls == 6 && (S.scene == 0 || S.scene == 0x0D || S.scene == 0x0E))      /* the scenes with bridges, without a boss: a stone that falls out keeps the greys it had in the bridge (DX: src/stones.asm) */
+    if (cls == 6 && in(S.tile[slot] - 1, 0x1D000, 0x20))      /* a stone that falls out of a bridge keeps the greys it had in the bridge (DX: src/stones.asm) */
         return lighter(raw == 1 ? 0x000000 : raw == 2 ? 0x666666 : 0xADADAD, step);
     if (cls == 6 && (obp == 0xBC || obp == 0xFC)) shade = obp >> (raw * 2) & 3;
     if (shade == 0) return 0xFFFFFFFFu;

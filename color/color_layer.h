@@ -30,6 +30,7 @@ uint32_t gq_color_obj(GBContext *ctx, int slot, uint8_t raw, uint8_t obp0, uint8
 #define GQ_DX_SIZE 262144
 void gq_dx_set(const uint8_t *image);
 int gq_sand(int tile, int x, int y);
+uint32_t gq_tile_from(int slot);      /* for tests: ROM address + 1 */
 /* reduced flashing (host/flash.c): the palettes as they are drawn, while the game swaps them to and fro */
 extern int gq_calm;
 void gq_calm_frame(uint8_t bgp, uint8_t obp1);      /* when the first line of a picture begins */

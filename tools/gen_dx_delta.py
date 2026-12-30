@@ -10,7 +10,7 @@ while f[p:p + 3] != b"EOF":
     a, n = int.from_bytes(f[p:p + 3], "big"), int.from_bytes(f[p + 3:p + 5], "big"); p += 5
     if n: o[a:a + n] = f[p:p + n]; p += n
     else: n = int.from_bytes(f[p:p + 2], "big"); o[a:a + n] = bytes([f[p + 2]]) * n; p += 3
-crc = zlib.crc32(o); assert crc in (0x6E6BED5A,), "another DX build: %08X; look at what changed first" % crc
+crc = zlib.crc32(o); assert crc in (0xFD3C24EB,), "another DX build: %08X; look at what changed first" % crc
 T = np.frombuffer(rom, np.uint8).reshape(-1, 16); W = np.array([bin(i).count("1") for i in range(256)], np.uint8); R = []
 B8, B11 = (lambda a: 0x20000 + a - 0x4000), (lambda a: 0x2C000 + a - 0x4000)
 def raw(a, n): R.append((a, 0xFFFF, bytes(o[a:a + n])))

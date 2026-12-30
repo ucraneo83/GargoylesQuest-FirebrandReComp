@@ -599,7 +599,28 @@ static void ppm(const char *name, const uint32_t *px, int w, int h) {
 static const char *opt(int c, char **v, const char *n) { for (int i = 1; i + 1 < c; i++) if (!strcmp(v[i], n)) return v[i + 1]; return NULL; }
 static int flag(int c, char **v, const char *n) { for (int i = 1; i < c; i++) if (!strcmp(v[i], n)) return 1; return 0; }
 static unsigned buttons_named(const char *s) { unsigned h = 0; for (int i = 0; i < B_COUNT; i++) { const char *p = s; size_t n = strlen(BKEY[i]); while ((p = strstr(p, BKEY[i]))) { if ((p == s || p[-1] == '+') && (p[n] == 0 || p[n] == '+' || p[n] == '\n' || p[n] == '\r')) h |= 1u << i; p++; } } return h; }
-/* script lines: "RUN n buttons" | "SHOT file" | "WARP kind number half" | "SAVE file" | "LOAD file" | "UNTIL address value n buttons" | "SCENE" | "HASH" | "DX 0 or 1" */
+/* "THINGS file": every tile of the scenery and of a sprite on the screen, in its colours, once each (tests/dx_things.py) */
+static void things(FILE *o) {
+    static uint64_t seen[1 << 20]; GBPPU *p = gb->ppu; struct { uint8_t kind, scene, slot, obp1; uint32_t from, dot[64]; } t; int lines = p->lcdc & 0x20 && p->wx < 167 && p->wy < 144 ? p->wy : 144;
+    if (!(p->lcdc & 0x80) || p->bgp != 0x6C || p->obp0 != 0x1C) return;
+    for (int i = 0; i < 40 + 21 * 19; i++) {
+        memset(&t, 0, sizeof t); t.scene = (uint8_t)gq_scene_now(); int slot, x = 0, y = 0;
+        if (i < 40) { const uint8_t *e = gb->oam + i * 4; if (!e[0] || e[0] >= 160 || !e[1] || e[1] >= 168) continue; t.kind = 'o'; slot = t.slot = e[2]; t.obp1 = p->obp1; }
+        else {
+            int c = (i - 40) % 21, r = (i - 40) / 21, mx = (p->scx / 8 + c) & 31, my = (p->scy / 8 + r) & 31; x = c * 8 - (p->scx & 7); y = r * 8 - (p->scy & 7);
+            if (x < 0 || y < 0 || x > 152 || y + 8 > lines) continue;
+            int v = gb->vram[(p->lcdc & 8 ? 0x1C00 : 0x1800) + my * 32 + mx]; if ((v & 0xFC) == 0x1C) v = gq_sand(v, x, y);
+            t.kind = 'b'; t.slot = (uint8_t)v; slot = p->lcdc & 0x10 || v >= 128 ? v : 256 + v;
+        }
+        for (int r = 0; r < 8; r++) {
+            uint8_t lo = gb->vram[slot * 16 + r * 2], hi = gb->vram[slot * 16 + r * 2 + 1]; gq_tile_row(gb, slot, t.kind == 'o', r, &lo, &hi);
+            for (int k = 0; k < 8; k++) { int c = (lo >> (7 - k) & 1) | (hi >> (7 - k) & 1) << 1; t.dot[r * 8 + k] = t.kind == 'b' ? gq_color_bg(gb, slot, (uint8_t)c, p->bgp, 0, x + k, y + r) & 0xFFFFFF : c ? gq_color_obj(gb, slot, (uint8_t)c, p->obp0, p->obp1, i) & 0xFFFFFF : 0x01000000; }
+        }
+        t.from = gq_tile_from(slot); uint64_t h = (uint64_t)crc32_of(&t, sizeof t) << 32 | crc32_of(t.dot, sizeof t.dot) | 1; uint32_t a = (uint32_t)(h >> 40) & 0xFFFFF; while (seen[a] && seen[a] != h) a = (a + 1) & 0xFFFFF;
+        if (!seen[a]) { seen[a] = h; fwrite(&t, 1, sizeof t, o); }
+    }
+}
+/* script lines: "RUN n buttons" | "SHOT file" | "WARP kind number half" | "SAVE file" | "LOAD file" | "UNTIL address value n buttons" | "SCENE" | "JUMP address" | "HASH" | "DX 0 or 1" */
 static int headless(const char *script) {
     if (!core_start(rom, sample)) return 1;
     FILE *f = strcmp(script, "-") ? fopen(script, "r") : stdin; char l[300], a[256], b[64]; long frames = 0; int n, x, y;
@@ -611,6 +632,7 @@ static int headless(const char *script) {
         else if (sscanf(l, "SAVE %255s", a) == 1) printf("save %d\n", core_save(a));
         else if (sscanf(l, "LOAD %255s", a) == 1) printf("load %d\n", core_load(a));
         else if (sscanf(l, "POKE %x %x", &x, &y) == 2) gb_write8(gb, (uint16_t)x, (uint8_t)y);
+        else if (sscanf(l, "JUMP %x", &x) == 1) gb->pc = (uint16_t)x;
         else if (sscanf(l, "PEEK %x", &x) == 1) printf("%04x=%02x\n", x, gb_read8(gb, (uint16_t)x));
         else if (!strncmp(l, "BOOT", 4)) {       /* to the start of a game, 0:01e1 */
             for (int i = 0; i < 2000 && gb->pc != 0x01E1; i++, frames++) {
@@ -632,6 +654,7 @@ static int headless(const char *script) {
         else if (sscanf(l, "LOG %255s", a) == 1) flog = fopen(a, "wb");
         else if (sscanf(l, "CALM %d", &x) == 1) gq_calm = x;
         else if (sscanf(l, "DX %d", &x) == 1) { gq_dx_on = x; gq_color_refresh(); }
+        else if (sscanf(l, "THINGS %255s", a) == 1) { static FILE *o; if (!o) o = fopen(a, "wb"); if (o) { things(o); fflush(o); } }
         else if (!strncmp(l, "GOD", 3)) printf("god hits %ld backs %ld restarts %ld\n", core_god_hits, core_god_backs, core_god_restarts);
         else if (!strncmp(l, "HASH", 4)) printf("hash %08X %08X\n", crc32_of(((GBPPU *)gb->ppu)->rgb_framebuffer, sizeof pic), crc32_of(gb->wram, 0x2000));
         fflush(stdout);

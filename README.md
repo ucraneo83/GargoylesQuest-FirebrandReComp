@@ -22,6 +22,7 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
     android/build.sh                            # build-android/GargoylesQuest-Android.apk (NDK, SDL2 sources, Gradle: see the script)
     tests/check.sh build-rc/GargoylesQuest ROM
     python3 tests/dx_exact.py build-rc/GargoylesQuest ROM DX.gbc out/exact 0/2   # every place beside the DX ROM, dot for dot (and 1/2)
+    (in play/) python3 dx_things.py ...     # every tile and figure of two whole recorded games, bosses and ending included (see its head)
     python3 tests/dx_boot.py build-rc/GargoylesQuest ROM DX.gbc out/boot        # the same from power-on
     python3 tests/compare_shades.py build-rc/GargoylesQuest ROM out/shades  # the original's shades beside our Game Boy core
     python3 tests/seams.py build-rc/GargoylesQuest ROM DX.gbc out/seams     # every background drawn whole, with a list of colour seams
