@@ -13,7 +13,7 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
     /* signed for testing only; android/build.sh signs the finished file again */
-    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    buildTypes { release { minifyEnabled false; vcsInfo { include false }; signingConfig signingConfigs.debug } }
     lint { abortOnError false; checkReleaseBuilds false }
     dependenciesInfo { includeInApk false; includeInBundle false }
 }

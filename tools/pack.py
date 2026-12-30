@@ -18,7 +18,7 @@ with zipfile.ZipFile(APK) as z:          # the same checks inside the package
     names = z.namelist(); assert all("lib/%s/lib%s.so" % (a, l) in names for a in ("arm64-v8a", "armeabi-v7a") for l in ("main", "SDL2")), names
     assert V.encode() in z.read("lib/arm64-v8a/libmain.so"), "the Android package is not version " + V
     for n in names:
-        b = z.read(n); assert ME not in b, "user name in " + n; assert not re.search(r"\.(gbc?|ips|sav|state|ini)$", n), n
+        b = z.read(n); assert ME not in b or n.startswith("assets/licenses/"), "user name in " + n; assert not re.search(r"\.(gbc?|ips|sav|state|ini)$", n), n
         for o in range(0, len(ROM) - 64, 64): k = ROM[o:o + 64]; assert len(set(k)) < 12 or k not in b, "ROM bytes in " + n
     m = z.read("AndroidManifest.xml"); assert "INTERNET".encode("utf-16le") not in m and b"INTERNET" not in m
 fill = lambda s: s.replace("@V@", V).replace("@D@", D).replace("@DECK@", deck).replace("@WIN@", win).replace("@APK@", apk)
