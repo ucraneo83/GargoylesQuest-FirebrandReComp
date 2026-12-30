@@ -7,6 +7,12 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
+                     The menu has the order and look of our other ReComps: volume
+                     in the first list, Game options with speed and God mode, a
+                     line Back everywhere, standard buttons for keys and
+                     controller apart. Saves of the builds before work.
+  0.4.6   2026-12-30   Steam Deck / Linux B2568D1F, Windows D232FA82, Android
+                     7BE774BC.
                      DX is one look now: the switch "DX pictures" is gone, and one
                      that an older version saved as Off is ignored (it gave red
                      wings and pale boxes on slopes and trees). Slopes: the wall
@@ -106,7 +112,8 @@ CONTROLS (all can be changed: Settings > Controls)
 SAVING
   Save anywhere: Settings > Save states, four places. Your place is also kept by
   itself every 30 seconds and when you quit: choose Continue next time. If you
-  start from the title instead, that place stays under Save states, last row.
+  start from the title instead, that place stays under Save states: Load
+  before the last start.
   Saves are files beside the program. A later version may not be able to load
   them (it says so); the game's own passwords always stay valid.
 
@@ -116,7 +123,7 @@ FLASHING LIGHTS
   first. It lowers flashing; it cannot promise that the game is safe for you.
 
 GOD MODE (for testing)
-  Settings > Testing > God mode. Hits cost no life, and where Firebrand would die
+  Settings > Game options > God mode. Hits cost no life, and where Firebrand would die
   he is put back on the last safe ground. It is off at first; off, the game is as
   it was made.
 

@@ -47,18 +47,23 @@ r = run(start, tap(R3), W, ["key:Down"] + V(32000, 0, 6) + V(0, 0, 6), W, H, V(3
         ["vb:%d:1" % A, "key:Return", "wait:4", "vb:%d:0" % A], W, H, ["key:Escape", "vb:%d:1" % B, "wait:4", "vb:%d:0" % B], W, H, ["vb:%d:1" % B, "wait:2", "key:Escape", "vb:%d:0" % B], W, H)
 ok("sent as keys as well, a push or a button still counts once", [x[3] for x in r[:3]] == [1, 2, 3] and [x[2] for x in r[:3]] == [1, 1, 1] and r[3][2] not in (0, 1) and r[4][2] == 1 and r[5][2] == 0)
 os.remove(d + "/resume.state"); r = run(start, *[ask(b) for b in new]); ok("still so after the next start", [x[0] for x in r] == [1 << i for i in range(8)])
+# the standard menu: order, the volume in the hub, Back, standard buttons
+os.remove(d + "/resume.state") if os.path.exists(d + "/resume.state") else None; SET = lambda: dict(l.strip().split("=", 1) for l in open(d + "/settings.ini") if "=" in l)
+v0 = int(SET()["volume"]); r = run(start, tap(R3), tap(DOWN), tap(DOWN), tap(LEFT), tap(LEFT), H, tap(DOWN), tap(A), H, tap(UP), H, tap(A), H, tap(A), tap(DOWN), tap(A), tap(UP), tap(UP), H, tap(A), tap(DOWN), H, tap(A), H, tap(UP), tap(UP), H)
+s = SET(); std = dict(pad_a=0, pad_b=2, pad_select=4, pad_start=6)
+ok("standard menu: volume in the hub, Back as the last line, standard buttons for the controller", int(s["volume"]) == v0 - 20 and [(x[2], x[3]) for x in r] == [(1, 2), (4, 0), (4, 3), (1, 3), (6, 9), (6, 10), (4, 1), (4, 3)] and all(int(s[k]) == w for k, w in std.items()))
 # without a ROM: the list of files has settings and an exit
 e = tempfile.mkdtemp(); shutil.copy(prog, e + "/game"); open(e + "/other.gb", "wb").write(bytes(1000)); os.mkdir(e + "/sub")
 def bare(*c):
     p = subprocess.run([e + "/game", "--data-dir", e, "--ui", ",".join(["vpad", "wait:30"] + sum(c, []))], env=env, text=True, capture_output=True, timeout=30); return p.returncode, [(int(l.split()[l.split().index("menu") + 1]), int(l.split()[l.split().index("row") + 1])) for l in p.stdout.split("\n") if l.startswith("held")]
 c, h = bare(H, tap(UP), tap(UP), H, tap(UP), tap(A), H, tap(DOWN), tap(A), H, tap(B), H, tap(B), H, tap(B), H, tap(A))
-ok("before a game: settings and Exit game in the list of files, B leads to the exit, A ends the program", c == 0 and [y for x, y in h] == [3, 1, 0, 0, 1, 3, 1] and h[0][0] == h[1][0] == h[5][0] and h[2][0] == 1 and h[3][0] == 3)
+ok("before a game: settings and Exit game in the list of files, B leads to the exit, A ends the program", c == 0 and [y for x, y in h] == [3, 1, 0, 0, 1, 3, 1] and h[0][0] == h[1][0] == h[5][0] and h[2][0] == 1 and h[3][0] == 7)
 c, h = bare(tap(DOWN), H, tap(A), H, tap(A), H, ["quit"]); ok("into a folder and out again: the line stands on .. or on the first ROM", [y for x, y in h] == [4, 2, 3])
 # a switch of older versions, saved as Off, must not take the redrawn pictures away
 q = tempfile.mkdtemp(); subprocess.run([prog, "--script", "-", "--rom", rom, "--data-dir", q], input="BOOT\nWARP 0 0 0\nRUN 300\nSAVE %s/slot1.state\n" % q, text=True, capture_output=True); P2 = []
 for old in ("", "dx_pictures=0\ncolor=0\n"):
-    open(q + "/settings.ini", "w").write(old); subprocess.run([prog, "--rom", rom, "--data-dir", q, "--window", "320x288", "--ui", "wait:10,ok,wait:20,key:F8,wait:200,key:Escape,wait:5,key:Escape,key:F8,key:Escape,shot:%s/p.ppm,quit" % q], env=env, capture_output=True, timeout=60); P2.append(open(q + "/p.ppm", "rb").read())
-ok("DX is one look: an old 'DX pictures: Off' is ignored", P2[0] == P2[1] and len(set(P2[0])) > 8 and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
+    open(q + "/settings.ini", "w").write(old); subprocess.run([prog, "--rom", rom, "--data-dir", q, "--window", "320x288", "--ui", "wait:10,ok,wait:20,key:F8,wait:3,shot:%s/p.ppm,quit" % q], env=env, capture_output=True, timeout=60); P2.append(open(q + "/p.ppm", "rb").read())
+ok("DX is one look: an old 'DX pictures: Off' is ignored", all(b"\x5a\x73\x9c" in x for x in P2) and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
 import zipfile
 data = open(rom, "rb").read(); wrong = bytearray(data); wrong[5000] ^= 1
 def zipped(name, how, *files):
