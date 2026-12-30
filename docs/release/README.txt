@@ -7,11 +7,14 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     New: Android, with buttons on the screen.
-                     With the DX pictures the game now runs exactly as without
-                     them. Reduced flashing keeps the picture sharp. Full
-                     screen at first. Starting from the title keeps the place of
-                     Continue. Saves of the builds before still work.
+                     Android: 0.4.0 could end at its start on Android 14 and
+                     newer. Controllers without stick buttons open the settings
+                     with Back + Start. Saves of the builds before still work.
+  0.4.0   2026-12-29   Steam Deck / Linux 30FE984D, Windows 6FD94EBC, Android
+                     A312D775. First Android version, with buttons on the screen.
+                     With the DX pictures the game runs exactly as without them.
+                     Reduced flashing keeps the picture sharp. Full screen at
+                     first. Starting from the title keeps the place of Continue.
   0.3.1   2026-12-29   Steam Deck / Linux F1E28ADD, Windows 1CB6FCBA. Takes the DX
                      patch of build 25 too; the crater in its right colours.
   0.3.0   2026-12-29   Steam Deck / Linux B0B9C1A0, Windows 89F5080B. Timing as in
@@ -51,8 +54,10 @@ ANDROID (6.0 or newer)
   2. Start the game, tap "Choose the ROM" and pick your ROM, not in a zip. The DX
      patch can be picked with it, or later under "Choose another file".
   Buttons on the screen, lying or standing: cross, A, B, SEL, START, >> (fast
-  forward), = (settings). They go away while a controller is used. Clearness and
-  size: Settings > Controls. In the menu, tap a line; for a volume or a size tap
+  forward), = (settings). They go away while a controller is used: Bluetooth or
+  USB controllers work at once, in the game and in the menu, and every button can
+  be changed (Settings > Controls > Controller). Clearness and size of the buttons
+  on the screen: Settings > Controls. In the menu, tap a line; for a volume or a size tap
   its left half for less, its right half for more. Back opens and closes the menu.
   Your place is kept when you leave the app. If you uninstall it, your saves go.
   The app asks for no permissions and does not go online.
@@ -66,7 +71,7 @@ CONTROLS (all can be changed: Settings > Controls)
   Start / Select     Start / Back           Enter / right Shift
   Fast forward       right trigger, hold    Tab, hold
   Settings           press right stick,     Esc
-                     or Back + left stick
+                     or Back + Start
   Save, load place 1                        F5, F8
   Full screen                               F11
 

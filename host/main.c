@@ -515,19 +515,20 @@ static void toggle_menu(void) {
     if (!running) return;
     if (menu) { open_menu(M_NONE); } else { keep_place(); open_menu(M_MAIN); }
 }
-static int stick_dir = -1; static Uint32 repeat_at; static int repeat_act = -1;
+static int stick_dir = -1, bound; static Uint32 repeat_at; static int repeat_act = -1;
 static void menu_repeat(void) {       /* pad and stick held in the menu */
     static const int code[4][2] = {{SDL_CONTROLLER_BUTTON_DPAD_UP, AXIS + 2}, {SDL_CONTROLLER_BUTTON_DPAD_DOWN, AXIS + 3}, {SDL_CONTROLLER_BUTTON_DPAD_LEFT, AXIS}, {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, AXIS + 1}};
     int now = -1; for (int i = 0; i < 4; i++) if (pad_on(code[i][0]) || pad_on(code[i][1])) { now = i; break; }
     Uint32 t = SDL_GetTicks();
     if (waiting >= 0 && SDL_TICKS_PASSED(t, wait_until)) { waiting = -1; say("Left as it was"); }
+    if (bound) { stick_dir = now; repeat_act = -1; bound = now >= 0; return; }      /* the direction just chosen for a button does not move the line */
     if (now != stick_dir) { stick_dir = now; if (now >= 0 && menu && waiting < 0) { act(now); repeat_act = now; repeat_at = t + 400; } }
     else if (now >= 0 && menu && waiting < 0 && repeat_act == now && SDL_TICKS_PASSED(t, repeat_at)) { act(now); repeat_at = t + 90; }
 }
 static void rebind(int code, int pad) {
     int *m = pad ? cfg.pad : cfg.key;
     for (int i = 0; i < KEYS; i++) if (i != waiting && m[i] == code) m[i] = m[waiting];     /* they change places: nothing is left without a button */
-    m[waiting] = code; waiting = -1; cfg_save();
+    m[waiting] = code; waiting = -1; bound = 1; cfg_save();
 }
 /* a tap on the menu: its lines, the bar on top and the last line (back) */
 static void tap(int x, int y) {
@@ -582,7 +583,8 @@ static void event(const SDL_Event *e) {
     case SDL_CONTROLLERBUTTONDOWN: {
         int b = e->cbutton.button; touch_shown = 0;
         if (waiting >= 0 && menu == M_PAD) { if (!arm) rebind(b, 1); break; }
-        if (b == SDL_CONTROLLER_BUTTON_RIGHTSTICK || (b == SDL_CONTROLLER_BUTTON_LEFTSTICK && pad_on(SDL_CONTROLLER_BUTTON_BACK))) { toggle_menu(); break; }
+        if (b == SDL_CONTROLLER_BUTTON_RIGHTSTICK || (b == SDL_CONTROLLER_BUTTON_LEFTSTICK && pad_on(SDL_CONTROLLER_BUTTON_BACK))
+            || (b == SDL_CONTROLLER_BUTTON_START && pad_on(SDL_CONTROLLER_BUTTON_BACK)) || (b == SDL_CONTROLLER_BUTTON_BACK && pad_on(SDL_CONTROLLER_BUTTON_START))) { toggle_menu(); break; }      /* the last for controllers whose sticks cannot be pressed */
         if (menu && b == SDL_CONTROLLER_BUTTON_A) { act(A_OK); arm = 1; } else if (menu && b == SDL_CONTROLLER_BUTTON_B) act(A_BACK);
         break; }
     case SDL_CONTROLLERAXISMOTION:
@@ -669,6 +671,9 @@ static void ui_step(void) {
     for (int i = 0; i < 6; i++) if (!strcmp(t, nm[i])) act(i);
     if (!strncmp(t, "wait:", 5)) ui_wait = atoi(t + 5);
     else if (!strncmp(t, "down:", 5) || !strncmp(t, "up:", 3)) { SDL_Event e; float x, y; int d = t[0] == 'd', id = 0; memset(&e, 0, sizeof e); if (sscanf(strchr(t, ':') + 1, "%d:%f:%f", &id, &x, &y) == 3) { e.type = d ? SDL_FINGERDOWN : SDL_FINGERUP; e.tfinger.fingerId = id; e.tfinger.x = x; e.tfinger.y = y; event(&e); } }
+    else if (!strcmp(t, "vpad")) printf("virtual controller %d\n", SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0));
+    else if (!strncmp(t, "vb:", 3) || !strncmp(t, "va:", 3)) { int i, v; if (sscanf(t + 3, "%d:%d", &i, &v) == 2) for (int k = 0; k < 8; k++) if (pads[k]) { SDL_Joystick *j = SDL_GameControllerGetJoystick(pads[k]); if (t[1] == 'b') SDL_JoystickSetVirtualButton(j, i, (Uint8)v); else SDL_JoystickSetVirtualAxis(j, i, (Sint16)v); } }
+    else if (!strcmp(t, "held")) { int f; unsigned h = held(&f); printf("held %02x%s menu %d row %d\n", h, f ? " fast" : "", menu, row); fflush(stdout); }
     else if (!strcmp(t, "background")) { SDL_Event e; memset(&e, 0, sizeof e); e.type = SDL_APP_WILLENTERBACKGROUND; event(&e); }
     else if (!strcmp(t, "menu")) toggle_menu(); else if (!strcmp(t, "quit")) quit = 1;
     else if (!strncmp(t, "key:", 4)) { SDL_Event e; memset(&e, 0, sizeof e); e.type = SDL_KEYDOWN; e.key.keysym.scancode = SDL_GetScancodeFromName(t + 4); event(&e); }
@@ -683,6 +688,7 @@ int main(int argc, char **argv) {
     SDL_SetMainReady();
     if ((v = opt(argc, argv, "--window"))) sscanf(v, "%dx%d", &test_w, &test_h);
     if (flag(argc, argv, "--touch")) { touch_on = 1; SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "1"); }      /* the buttons of the screen with the mouse, to try them on a computer */
+    if (ANDROID_APP) SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");      /* controllers come through Android itself; SDL's own USB way asks for permissions */
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0"); SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1"); SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
     if (SDL_Init(script ? 0 : SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, GAME, SDL_GetError(), NULL); return 1; }
     find_dirs(opt(argc, argv, "--data-dir")); if (!script) cfg_load();

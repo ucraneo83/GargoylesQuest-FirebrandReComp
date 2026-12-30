@@ -148,5 +148,8 @@ sub("ppu.c", "(sprite->flags & OAM_PALETTE) ? ppu->obp1 : ppu->obp0;", "(sprite-
 sub("ppu.c", "color, ppu->obp0, ppu->obp1, sprites[i]);", "color, ppu->obp0, gq_calm_obp1(ppu->obp1), sprites[i]);")
 sub("ppu.c", "    if (gq_color_on) gq_line_begin(", "    if (ppu->ly == 0) gq_calm_frame(ppu->bgp, ppu->obp1);   /* GQ */\n    if (gq_color_on) gq_line_begin(")
 sub("gbrt.c", "             ctx->dma.source_high = value;\n", "             gq_on_dma(ctx);   /* GQ */\n             ctx->dma.source_high = value;\n")
+# bank lines that a smaller cartridge does not have are not connected (found by the Final Fantasy Legend recomp; this game does not use it)
+sub("gbrt.c", "        uint32_t rom_addr = ((uint32_t)ctx->rom_bank * 0x4000) + (addr - 0x4000);\n", "        uint32_t rom_addr = (((uint32_t)ctx->rom_bank * 0x4000) + (addr - 0x4000)) % ctx->rom_size;   /* GQ */\n")
+sub("gbrt.c", "ctx->rom[(ctx->rom_bank * 0x4000) + (src_addr - 0x4000)]", "ctx->rom[((ctx->rom_bank * 0x4000) + (src_addr - 0x4000)) % ctx->rom_size]")
 for n, t in F.items(): open(os.path.join(H, "LICENSE-gb-recompiled.txt" if n == "LICENSE" else n), "w").write(t)
 print("runtime/ written:", ", ".join(sorted(F)))

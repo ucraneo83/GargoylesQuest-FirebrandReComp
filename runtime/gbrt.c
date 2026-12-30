@@ -495,7 +495,7 @@ uint8_t gb_read8(GBContext* ctx, uint16_t addr) {
     
     /* ROM Bank N (0x4000-0x7FFF) */
     if (addr < 0x8000) {
-        uint32_t rom_addr = ((uint32_t)ctx->rom_bank * 0x4000) + (addr - 0x4000);
+        uint32_t rom_addr = (((uint32_t)ctx->rom_bank * 0x4000) + (addr - 0x4000)) % ctx->rom_size;   /* GQ */
         if (rom_addr < ctx->rom_size) {
             return ctx->rom[rom_addr];
         }
@@ -1212,7 +1212,7 @@ static void gb_dma_tick(GBContext* ctx, uint32_t cycles) {
                 if (src_addr < 0x4000) {
                     byte = ctx->rom[src_addr];
                 } else {
-                    byte = ctx->rom[(ctx->rom_bank * 0x4000) + (src_addr - 0x4000)];
+                    byte = ctx->rom[((ctx->rom_bank * 0x4000) + (src_addr - 0x4000)) % ctx->rom_size];
                 }
             } else if (src_addr < 0xA000) {
                 /* VRAM */

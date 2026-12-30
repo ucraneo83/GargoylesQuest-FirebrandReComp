@@ -1,9 +1,13 @@
 package io.github.firebrandrecomp.gargoylesquest;
 
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Log;
 import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
@@ -20,6 +24,11 @@ public class MainActivity extends SDLActivity {
 
     @Override protected String[] getLibraries() { return new String[] {"SDL2", "main"}; }
     @Override protected String[] getArguments() { return new String[] {"--data-dir", getFilesDir().getAbsolutePath() + "/"}; }
+
+    /** SDL 2.32 listens for USB devices without saying whether other apps may call: Android 14 ends an app for that. Nobody else may. */
+    @Override public Intent registerReceiver(BroadcastReceiver r, IntentFilter f) {
+        return Build.VERSION.SDK_INT >= 33 ? super.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED) : super.registerReceiver(r, f);
+    }
 
     /** Called from host/main.c, not on the main thread. */
     public void chooseFiles() {
