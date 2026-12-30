@@ -261,9 +261,9 @@ static void render_bg_scanline(GBPPU* ppu, GBContext* ctx, uint8_t* bg_prio) {
             ppu->rgb_framebuffer[fb_base + x] = cgb_palette_color(ppu->bg_palette_ram, cgb_palette, color);
         } else {
             /* DMG: apply palette */
-            ppu->framebuffer[fb_base + x] = apply_palette(color, ppu->bgp);
+            ppu->framebuffer[fb_base + x] = apply_palette(color, gq_calm_bgp(ppu->bgp));
             if (gq_color_on)   /* GQ */
-                ppu->rgb_framebuffer[fb_base + x] = gq_color_bg(ctx, (tile_addr & 0x1FFF) / 16, color, ppu->bgp, in_window, x, scanline);
+                ppu->rgb_framebuffer[fb_base + x] = gq_color_bg(ctx, (tile_addr & 0x1FFF) / 16, color, gq_calm_bgp(ppu->bgp), in_window, x, scanline);
         }
         if (bg_prio) bg_prio[x] = bg_priority ? (color | 0x80) : color;
     }
@@ -382,10 +382,10 @@ static void render_sprites_scanline(GBPPU* ppu, GBContext* ctx, const uint8_t* b
                 if (behind_bg && (bg_raw & 0x03) != 0) {   /* GQ */
                     ppu->framebuffer[fb_base + screen_x] = under[screen_x]; ppu->rgb_framebuffer[fb_base + screen_x] = under_rgb[screen_x]; continue;
                 }
-                uint8_t palette = (sprite->flags & OAM_PALETTE) ? ppu->obp1 : ppu->obp0;
+                uint8_t palette = (sprite->flags & OAM_PALETTE) ? gq_calm_obp1(ppu->obp1) : ppu->obp0;
                 ppu->framebuffer[fb_base + screen_x] = apply_palette(color, palette);
                 if (gq_color_on)   /* GQ */
-                    ppu->rgb_framebuffer[fb_base + screen_x] = gq_color_obj(ctx, tile_idx + (line >= 8 ? 1 : 0), color, ppu->obp0, ppu->obp1, sprites[i]);
+                    ppu->rgb_framebuffer[fb_base + screen_x] = gq_color_obj(ctx, tile_idx + (line >= 8 ? 1 : 0), color, ppu->obp0, gq_calm_obp1(ppu->obp1), sprites[i]);
             }
         }
     }
@@ -394,6 +394,7 @@ static void render_sprites_scanline(GBPPU* ppu, GBContext* ctx, const uint8_t* b
 void ppu_render_scanline(GBPPU* ppu, GBContext* ctx) {
     uint8_t bg_prio[GB_SCREEN_WIDTH];
     memset(bg_prio, 0, sizeof(bg_prio));
+    if (ppu->ly == 0) gq_calm_frame(ppu->bgp, ppu->obp1);   /* GQ */
     if (gq_color_on) gq_line_begin(ctx, ppu->scx, ppu->scy);   /* GQ */
 
     render_bg_scanline(ppu, ctx, bg_prio);

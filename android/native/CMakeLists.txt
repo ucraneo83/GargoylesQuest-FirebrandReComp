@@ -1,0 +1,17 @@
+# The program as a library for Android, with SDL2 from its sources (-DSDL2_SRC=...). Called by android/build.sh for each kind of processor.
+cmake_minimum_required(VERSION 3.16)
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION GQ_VERSION LIMIT_COUNT 1)
+project(GargoylesQuestAndroid C CXX)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_EXTENSIONS ON)
+add_link_options(-Wl,-z,max-page-size=16384)
+set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+set(SDL_TEST OFF CACHE BOOL "" FORCE)
+add_subdirectory(${SDL2_SRC} SDL2 EXCLUDE_FROM_ALL)
+set(T ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+add_library(main SHARED ${T}/host/main.c ${T}/host/core.c ${T}/host/flash.c ${T}/host/touch.c ${T}/color/color_layer.c
+  ${T}/runtime/gbrt.c ${T}/runtime/ppu.c ${T}/runtime/audio.c ${T}/runtime/interpreter.c ${T}/runtime/hwtrace.c)
+target_include_directories(main PRIVATE ${T}/host ${T}/color ${T}/runtime)
+target_compile_definitions(main PRIVATE GQ_VERSION="${GQ_VERSION}")
+target_compile_options(main PRIVATE -O2)
+target_link_libraries(main PRIVATE SDL2::SDL2 log m)

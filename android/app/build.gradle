@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+def v = file('../../VERSION').exists() ? file('../../VERSION').text.trim() : file('../VERSION').text.trim()
+def n = v.tokenize('.')*.toInteger()
+android {
+    namespace 'io.github.firebrandrecomp.gargoylesquest'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.firebrandrecomp.gargoylesquest'
+        minSdk 23
+        targetSdk 34
+        versionCode n[0] * 10000 + n[1] * 100 + n[2]
+        versionName v
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+    /* signed for testing only; android/build.sh signs the finished file again */
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    lint { abortOnError false; checkReleaseBuilds false }
+    dependenciesInfo { includeInApk false; includeInBundle false }
+}

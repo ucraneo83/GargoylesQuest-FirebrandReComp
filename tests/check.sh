@@ -1,5 +1,5 @@
 #!/bin/bash
-# save states, refused files and patches, reduced flashing (the glibc limit is checked by tools/pack.py). usage: check.sh PROGRAM ROM [DX.ips DX.gbc OLD_PROGRAM]
+# save states, refused files and patches, (reduced flashing: play/whole.py; the glibc limit is checked by tools/pack.py). usage: check.sh PROGRAM ROM [DX.ips DX.gbc OLD_PROGRAM]
 set -u; P=$(realpath "$1"); R=$(realpath "$2"); T=$(mktemp -d); H=$(dirname "$(realpath "$0")"); f=0
 ok(){ if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: $2 / $3"; f=1; fi; }
 run(){ printf "$1" | "$P" --script - --rom "$R" --data-dir "$T"; }
@@ -21,5 +21,4 @@ if [ $# -ge 5 ]; then
   ok "a save of the build before still loads" "$(run "LOAD $T/old.state\nRUN 60\nHASH\n")" "load 1
 $(grep hash "$T/o")"
 fi
-gcc -O2 -I"$H/../host" "$H/flash_unit.c" "$H/../host/flash.c" -o "$T/fu" && "$T/fu" || f=1
 rm -rf "$T"; [ $f = 0 ] && echo "ALL OK" || { echo "SOMETHING FAILED"; exit 1; }

@@ -12,4 +12,8 @@
 8. **God mode** (Settings > Testing) for quick runs: get hit, fall into a pit. He should lose nothing and stand on safe ground again.
 9. **Reduced flashing** on: play a while. Doors, fades and menus should look normal.
 
-Not run on Windows yet: any word on that version helps.
+10. **Android**: does it install and start? Pick the ROM (and the DX patch). Lying and standing: are the buttons where your thumbs are,
+    also two at once (run and jump)? With a controller: do they go away? Go to another app and come back; turn the screen off and on:
+    is the game waiting in the menu, with picture and sound afterwards? Close the app and choose Continue.
+
+Not run on Windows or Android yet: any word on those versions helps.

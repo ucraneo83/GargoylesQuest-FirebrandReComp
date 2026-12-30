@@ -142,6 +142,11 @@ sub("ppu.c", """    for (int i = 0; i < 40 && sprite_count < most; i++) {
     for (int k = 0; k < 40 && sprite_count < most; k++) {
         int i = order ? order[k] : k;
         OAMEntry* sprite""")
+sub("ppu.c", "ppu->framebuffer[fb_base + x] = apply_palette(color, ppu->bgp);", "ppu->framebuffer[fb_base + x] = apply_palette(color, gq_calm_bgp(ppu->bgp));")
+sub("ppu.c", "color, ppu->bgp, in_window, x, scanline);", "color, gq_calm_bgp(ppu->bgp), in_window, x, scanline);")
+sub("ppu.c", "(sprite->flags & OAM_PALETTE) ? ppu->obp1 : ppu->obp0;", "(sprite->flags & OAM_PALETTE) ? gq_calm_obp1(ppu->obp1) : ppu->obp0;")
+sub("ppu.c", "color, ppu->obp0, ppu->obp1, sprites[i]);", "color, ppu->obp0, gq_calm_obp1(ppu->obp1), sprites[i]);")
+sub("ppu.c", "    if (gq_color_on) gq_line_begin(", "    if (ppu->ly == 0) gq_calm_frame(ppu->bgp, ppu->obp1);   /* GQ */\n    if (gq_color_on) gq_line_begin(")
 sub("gbrt.c", "             ctx->dma.source_high = value;\n", "             gq_on_dma(ctx);   /* GQ */\n             ctx->dma.source_high = value;\n")
 for n, t in F.items(): open(os.path.join(H, "LICENSE-gb-recompiled.txt" if n == "LICENSE" else n), "w").write(t)
 print("runtime/ written:", ", ".join(sorted(F)))

@@ -1,14 +1,15 @@
 Gargoyle's Quest, native (Firebrand ReComp)
 ===========================================
-The Game Boy game as a program for the Steam Deck, Linux and Windows, in the
-colours of our Gargoyle's Quest DX. You need your own copy of the game: no ROM
+The Game Boy game as a program for the Steam Deck, Linux, Windows and Android, in
+the colours of our Gargoyle's Quest DX. You need your own copy of the game: no ROM
 and no game data are in here.
 
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
-                     Windows program CRC32 @WIN@
+                     Windows program CRC32 @WIN@, Android package @APK@
+                     New: Android, with buttons on the screen.
                      With the DX pictures the game now runs exactly as without
-                     them. Reduced flashing leaves changes of scene alone. Full
+                     them. Reduced flashing keeps the picture sharp. Full
                      screen at first. Starting from the title keeps the place of
                      Continue. Saves of the builds before still work.
   0.3.1   2026-12-29   Steam Deck / Linux F1E28ADD, Windows 1CB6FCBA. Takes the DX
@@ -36,13 +37,26 @@ STEAM DECK / LINUX
   2. Put the ROM into the GargoylesQuest-SteamDeck folder (or choose it later).
   3. Start GargoylesQuest once.
   4. In Steam: Add a Game > Add a Non-Steam Game > Browse, and choose the file
-     GargoylesQuest in that folder. Play from
-     Gaming Mode. If the buttons do nothing, choose a "Gamepad" layout in Steam.
+     GargoylesQuest in that folder. Play from Gaming Mode. If the buttons do
+     nothing, choose a "Gamepad" layout in Steam.
   SDL2 comes with SteamOS. On another Linux, install the package "SDL2".
 
 WINDOWS
   Unpack the zip, put the ROM beside GargoylesQuest.exe and start it.
   This version was made on Linux and HAS NOT BEEN RUN ON WINDOWS YET.
+
+ANDROID (6.0 or newer)
+  1. Copy GargoylesQuest-Android.apk to the device and open it. Android asks once
+     whether files from that app (browser, file manager) may be installed.
+  2. Start the game, tap "Choose the ROM" and pick your ROM, not in a zip. The DX
+     patch can be picked with it, or later under "Choose another file".
+  Buttons on the screen, lying or standing: cross, A, B, SEL, START, >> (fast
+  forward), = (settings). They go away while a controller is used. Clearness and
+  size: Settings > Controls. In the menu, tap a line; for a volume or a size tap
+  its left half for less, its right half for more. Back opens and closes the menu.
+  Your place is kept when you leave the app. If you uninstall it, your saves go.
+  The app asks for no permissions and does not go online.
+  This version HAS NOT BEEN RUN ON AN ANDROID DEVICE YET.
 
 CONTROLS (all can be changed: Settings > Controls)
                      Controller             Keyboard
@@ -64,10 +78,9 @@ SAVING
   them (it says so); the game's own passwords always stay valid.
 
 FLASHING LIGHTS
-  The original flashes at some points (such as the lightning). Settings >
-  Accessibility > Reduced flashing slows down a picture that flickers
-  as a whole or over a quarter of it; smaller flashes stay. It is off at first. It lowers
-  flashing; it cannot promise that the game is safe for you.
+  The original flashes at some points: lightning, bosses. Settings > Accessibility
+  > Reduced flashing leaves the lightning and the blinking out. It is off at
+  first. It lowers flashing; it cannot promise that the game is safe for you.
 
 GOD MODE (for testing)
   Settings > Testing > God mode. Hits cost no life, and where Firebrand would die
@@ -76,7 +89,7 @@ GOD MODE (for testing)
 
 KNOWN LIMITS
   - Played from start to end by a script, with God mode on. Not yet played by a
-    person, and not yet run on a real Steam Deck or on Windows.
+    person, and not yet run on a real Steam Deck, on Windows or on Android.
   - DX's autosave is not in here; this program keeps your place itself.
   - DX patches of other builds than 24 and 25 are not accepted.
   - Other versions of the ROM (Japan) are not supported.

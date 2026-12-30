@@ -30,6 +30,11 @@ uint32_t gq_color_obj(GBContext *ctx, int slot, uint8_t raw, uint8_t obp0, uint8
 #define GQ_DX_SIZE 262144
 #define GQ_DX_BUILDS {0xE0738438u, 0xA5E35E98u}     /* build 24, build 25: same layout; a new one must be looked at first */
 void gq_dx_set(const uint8_t *image);
+/* reduced flashing (host/flash.c): the palettes as they are drawn, while the game swaps them to and fro */
+extern int gq_calm;
+void gq_calm_frame(uint8_t bgp, uint8_t obp1);      /* when the first line of a picture begins */
+uint8_t gq_calm_bgp(uint8_t v);
+uint8_t gq_calm_obp1(uint8_t v);
 extern int gq_dx_on;          /* 1: the redrawn tiles are used, when there are any */
 int gq_dx_active(void);
 void gq_color_refresh(void);

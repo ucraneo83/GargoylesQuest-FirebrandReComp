@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs both releases as the Quintet ReComps do. Stops on a ROM, a save, a wrong version or a too new glibc."""
+"""Packs the releases as the Quintet ReComps do; the Android package (android/build.sh) is only checked and copied. Stops on a ROM, a save, a wrong version or a too new glibc."""
 import os, sys, shutil, zlib, tarfile, zipfile, tempfile, datetime, subprocess, re
 H = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); os.chdir(H)
 V = open("VERSION").read().strip(); D = datetime.date.today().isoformat(); G = "GargoylesQuest"; ROM = open(sys.argv[1], "rb").read()
@@ -13,7 +13,15 @@ for p in ("build-rc/" + G, "build-win/%s.exe" % G):
     for o in range(0, len(ROM) - 64, 64):        # no 64 bytes of the game in the program
         k = ROM[o:o + 64]
         assert len(set(k)) < 12 or k not in b, "ROM bytes in " + p
-fill = lambda s: s.replace("@V@", V).replace("@D@", D).replace("@DECK@", deck).replace("@WIN@", win)
+APK = "build-android/%s-Android.apk" % G; apk = crc(APK); ME = os.path.basename(os.path.expanduser("~")).encode()
+with zipfile.ZipFile(APK) as z:          # the same checks inside the package
+    names = z.namelist(); assert all("lib/%s/lib%s.so" % (a, l) in names for a in ("arm64-v8a", "armeabi-v7a") for l in ("main", "SDL2")), names
+    assert V.encode() in z.read("lib/arm64-v8a/libmain.so"), "the Android package is not version " + V
+    for n in names:
+        b = z.read(n); assert ME not in b, "user name in " + n; assert not re.search(r"\.(gbc?|ips|sav|state|ini)$", n), n
+        for o in range(0, len(ROM) - 64, 64): k = ROM[o:o + 64]; assert len(set(k)) < 12 or k not in b, "ROM bytes in " + n
+    m = z.read("AndroidManifest.xml"); assert "INTERNET".encode("utf-16le") not in m and b"INTERNET" not in m
+fill = lambda s: s.replace("@V@", V).replace("@D@", D).replace("@DECK@", deck).replace("@WIN@", win).replace("@APK@", apk)
 readme, testing = (fill(open("docs/release/" + n).read()) for n in ("README.txt", "TESTING.md"))
 shutil.rmtree("dist", ignore_errors=True); os.makedirs("dist")
 ME = os.path.basename(os.path.expanduser("~")).encode()
@@ -39,10 +47,11 @@ with zipfile.ZipFile("dist/%s-Windows.zip" % G, "w", zipfile.ZIP_DEFLATED) as z:
     for r, _, fs in os.walk(b):
         for f in fs: p = os.path.join(r, f); z.write(p, os.path.relpath(p, "dist"))
 open("dist/%s-README.txt" % G, "w").write(readme); open("dist/%s-TESTING.md" % G, "w").write(testing)
+shutil.copy(APK, "dist/%s-Android.apk" % G)
 with tarfile.open("dist/%s-SteamDeck.tar.gz" % G) as t: assert all((i.uid, i.gid, i.uname, i.gname) == (0, 0, "", "") for i in t)
 with tempfile.TemporaryDirectory() as t:
     tarfile.open("dist/%s-SteamDeck.tar.gz" % G).extractall(t, filter="data"); zipfile.ZipFile("dist/%s-Windows.zip" % G).extractall(t)
     assert crc("%s/%s-SteamDeck/%s" % (t, G, G)) == deck and crc("%s/%s-Windows/%s.exe" % (t, G, G)) == win
-print("version", V, "| Deck", deck, "glibc", ".".join(map(str, top)), "| Windows", win)
+print("version", V, "| Deck", deck, "glibc", ".".join(map(str, top)), "| Windows", win, "| Android", apk)
 for f in sorted(os.listdir("dist")):
     if os.path.isfile("dist/" + f): print("%9d  %s  %s" % (os.path.getsize("dist/" + f), crc("dist/" + f), f))

@@ -7,7 +7,7 @@ endif()
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
 find_package(SDL2 REQUIRED CONFIG)
-set(SRC host/main.c host/core.c host/flash.c color/color_layer.c
+set(SRC host/main.c host/core.c host/flash.c host/touch.c color/color_layer.c
   runtime/gbrt.c runtime/ppu.c runtime/audio.c runtime/interpreter.c runtime/hwtrace.c)
 if(WIN32)
   enable_language(RC)
