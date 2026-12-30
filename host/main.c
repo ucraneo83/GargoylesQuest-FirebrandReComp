@@ -253,7 +253,7 @@ static void build(void) {
         add("Another ROM, or the DX patch (gargoyles-quest-dx.ips) for Firebrand's blue wings.", "Choose another file", dx_ok ? "DX pictures: yes" : "DX pictures: no"); add("", "Quit", NULL); break;
     case M_WRONG:
         add(wrong_file ? "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F. The DX version (.gbc) is not it: the colours are made by this program."
-            : "Your own copy of Gargoyle's Quest (USA, Europe), 128 KB, not in a zip. None comes with this program. The DX patch can be chosen with it or later.", wrong_file ? "Choose another file" : "Choose the ROM", NULL);
+            : "Your own copy of Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip. None comes with this program. The DX patch can be chosen with it or later.", wrong_file ? "Choose another file" : "Choose the ROM", NULL);
         add("", "Quit", NULL); break;
     }
 }

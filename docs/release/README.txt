@@ -7,7 +7,7 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     Android: 0.4.0 could end at its start on Android 14 and
+                     Android: takes the ROM from a zip too. 0.4.0 could end at its start on Android 14 and
                      newer. Controllers without stick buttons open the settings
                      with Back + Start. Saves of the builds before still work.
   0.4.0   2026-12-29   Steam Deck / Linux 30FE984D, Windows 6FD94EBC, Android
@@ -51,8 +51,8 @@ WINDOWS
 ANDROID (6.0 or newer)
   1. Copy GargoylesQuest-Android.apk to the device and open it. Android asks once
      whether files from that app (browser, file manager) may be installed.
-  2. Start the game, tap "Choose the ROM" and pick your ROM, not in a zip. The DX
-     patch can be picked with it, or later under "Choose another file".
+  2. Start the game, tap "Choose the ROM" and pick your ROM, as it is or in a zip.
+     The DX patch can be picked with it, or lie in the same zip, or later under "Choose another file".
   Buttons on the screen, lying or standing: cross, A, B, SEL, START, >> (fast
   forward), = (settings). They go away while a controller is used: Bluetooth or
   USB controllers work at once, in the game and in the menu, and every button can
