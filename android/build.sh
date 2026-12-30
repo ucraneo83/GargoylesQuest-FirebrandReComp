@@ -1,6 +1,7 @@
 #!/bin/bash
 # The Android program, in WSL: NDK, SDL2 sources and Gradle are in ~/android (env.sh). Result: build-android/GargoylesQuest-Android.apk
-set -e; cd "$(dirname "$0")/.."; T=$PWD; . ~/android/env.sh; NDK=$ANDROID_HOME/ndk/27.3.13750724; SDL=~/android/src/SDL2-2.32.10; B=$T/build-android; A=$B/project; N="nice -n 15"; J=${JOBS:-1}
+# For the emulator: OUT=$PWD/build-emu ABIS=x86_64 android/build.sh
+set -e; cd "$(dirname "$0")/.."; T=$PWD; . ~/android/env.sh; NDK=$ANDROID_HOME/ndk/27.3.13750724; SDL=~/android/src/SDL2-2.32.10; B=${OUT:-$T/build-android}; A=$B/project; N="nice -n 15"; J=${JOBS:-1}
 grep -q 'versionCode' android/app/build.gradle; mkdir -p "$B"; rm -rf "$A"; cp -r android "$A"; rm -rf "$A/native" "$A/build.sh"; cp VERSION "$A/"
 L="$A/app/src/main/assets/licenses"; mkdir -p "$L"; cp LICENSE "$L/LICENSE.txt"; cp LICENSE-GargoylesQuestDX.txt CREDITS.md runtime/LICENSE-gb-recompiled.txt "$L/"; cp $SDL/LICENSE.txt "$L/LICENSE-SDL2.txt"      # the licences travel inside the package
 mkdir -p "$A/app/src/main/java/org/libsdl"; cp -r $SDL/android-project/app/src/main/java/org/libsdl/app "$A/app/src/main/java/org/libsdl/"      # SDL's own window classes (zlib licence)
