@@ -63,7 +63,7 @@ c, h = bare(tap(DOWN), H, tap(A), H, tap(A), H, ["quit"]); ok("into a folder and
 q = tempfile.mkdtemp(); subprocess.run([prog, "--script", "-", "--rom", rom, "--data-dir", q], input="BOOT\nWARP 0 0 0\nRUN 300\nSAVE %s/slot1.state\n" % q, text=True, capture_output=True); P2 = []
 for old in ("", "dx_pictures=0\ncolor=0\n"):
     open(q + "/settings.ini", "w").write(old); subprocess.run([prog, "--rom", rom, "--data-dir", q, "--window", "320x288", "--ui", "wait:10,ok,wait:20,key:F8," % () + ",".join("wait:4,shot:%s/p%d.ppm" % (q, z) for z in range(8)) + ",quit"], env=env, capture_output=True, timeout=60); P2.append(b"".join(open("%s/p%d.ppm" % (q, z), "rb").read() for z in range(8)))
-ok("DX is one look: an old 'DX pictures: Off' is ignored", all(b"\x5a\x73\x9c" in x for x in P2) and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
+ok("DX is one look: an old 'DX pictures: Off' is ignored", all(x.count(b"\xff\x84\x73") > 800 and b"\x5a\x73\x9c" not in x for x in P2) and len(P2[0]) == len(P2[1]) and sum(a != b for a, b in zip(*P2)) < len(P2[0]) // 200 and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
 import zipfile
 data = open(rom, "rb").read(); wrong = bytearray(data); wrong[5000] ^= 1
 def zipped(name, how, *files):

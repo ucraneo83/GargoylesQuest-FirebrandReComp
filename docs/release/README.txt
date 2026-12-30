@@ -7,6 +7,11 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
+                     Firebrand is all red again, wings too: the original drawing,
+                     but without the light line round him. Saves of the builds
+                     before work.
+  0.4.8   2026-12-30   Steam Deck / Linux E887FAB6, Windows 74A9B31B, Android
+                     87D336D8.
                      Windows: the window stayed black on some PCs (0.4.7 and all
                      before); the program now draws with Direct3D 11. Phones:
                      SELECT and START are alike, with letters of one size; made for

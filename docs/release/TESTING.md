@@ -5,7 +5,7 @@
 3. **Picture**: is it sharp and full screen? Try Size > Full height.
 4. **Sound**: music and effects without cracks, also after some minutes.
 5. **Colours**: the opening, the first stage, the map, the first town. Take a picture of anything in a wrong colour.
-   Are his wings blue? Look at him standing,
+   Is he all red, without a light line round him? Look at him standing,
    walking, flying, on a wall and shooting.
    New in this version: the menu in the order and look of our other ReComps. Since 0.4.6: the slopes of the first stage (the grey wall goes on up to the rock) and the trees there. The menu shows @V@ at the top right.
    **Menu**: does one push of the left stick move one line? Is it clear how to reach the menu, the settings and Exit game, also before the game starts?

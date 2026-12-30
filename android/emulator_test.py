@@ -32,9 +32,10 @@ try:
     pad = subprocess.Popen(["adb", "-s", "emulator-5580", "shell", "uinput", "-"], env=env, stdin=subprocess.PIPE, text=True)
     def say(o): pad.stdin.write(json.dumps(o) + "\n"); pad.stdin.flush()
     K = dict(A=304, B=305, X=307, Y=308, L1=310, SELECT=314, START=315, L3=317, R3=318, UP=544, DOWN=545, LEFT=546, RIGHT=547)
-    say({"id": 1, "command": "register", "name": "Test Pad", "vid": 0x045e, "pid": 0x02ea, "bus": "usb", "configuration": [{"type": 100, "data": [1, 3]}, {"type": 101, "data": list(K.values())}, {"type": 103, "data": [0, 1]}],
-         "abs_info": [{"code": c, "info": {"value": 0, "minimum": -32768, "maximum": 32767, "fuzz": 0, "flat": 128, "resolution": 0}} for c in (0, 1)]}); time.sleep(3)
-    def ev(k, v): say({"id": 1, "command": "inject", "events": [1, K[k], v, 0, 0, 0]})
+    say({"id": 1, "command": "register", "name": "Test Pad", "vid": 0x045e, "pid": 0x02ea, "bus": "usb", "configuration": [{"type": 100, "data": [1, 3]}, {"type": 101, "data": list(K.values())}, {"type": 103, "data": [0, 1, 16, 17]}],
+         "abs_info": [{"code": c, "info": {"value": 0, "minimum": -32768, "maximum": 32767, "fuzz": 0, "flat": 128, "resolution": 0}} for c in (0, 1)] + [{"code": c, "info": {"value": 0, "minimum": -1, "maximum": 1, "fuzz": 0, "flat": 0, "resolution": 0}} for c in (16, 17)]}); time.sleep(3)
+    HAT = dict(UP=(17, -1), DOWN=(17, 1), LEFT=(16, -1), RIGHT=(16, 1))          # this model's cross is two axes; as keys it did not reach the app (2026-12-30)
+    def ev(k, v): say({"id": 1, "command": "inject", "events": [3, HAT[k][0], HAT[k][1] * v, 0, 0, 0] if k in HAT else [1, K[k], v, 0, 0, 0]})
     def tap(k, w=.12): ev(k, 1); time.sleep(w); ev(k, 0); time.sleep(.35)
     start(); shot("2_with_rom"); tap("A"); time.sleep(11); shot("3_title"); tap("START"); time.sleep(3); tap("START"); time.sleep(4); shot("4_game")
     for _ in range(6): tap("A"); time.sleep(.5)

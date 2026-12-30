@@ -3,6 +3,7 @@
 #include "color_layer.h"
 #include "color_data.h"
 #include "ppu.h"
+#include "hero_red.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -111,6 +112,7 @@ static void classes(void) {
             else if (set == GQ_SET_CAVE) { if (in(a, 0x1a6c0, 0x40)) b = 6; }
             else if (set == GQ_SET_TOWN || set == GQ_SET_ROOM || set == GQ_SET_DEN) { if (sc < 0x37 && in(a, 0x198c0, 0x40)) b = 4; }
         }
+        if ((o == 9 || o == 15) && t > 0x1C000 && t <= 0x1C900) o = 1;      /* Firebrand is all red (user, 2026-12-30): color/hero_red.h instead of DX's blue wings */
         bgc[s] = (uint8_t)b; obc[s] = (uint8_t)o;
     }
     if (S.cast && sc == 0) bgc[0xD0] = bgc[0xD1] = 0;               /* D and E of FIREBRAND in the ending */
@@ -121,8 +123,17 @@ static void classes(void) {
     dirty = 0;
 }
 
+/* Firebrand's own drawing without the light line round him. A tile used in several poses has other dots in some: another tile of the pose, on the screen too, tells which */
+static const uint8_t *hero(const GBContext *ctx, int slot) {
+    for (int i = 0; i < (int)(sizeof HERO_RED / sizeof *HERO_RED); i++) if (HERO_RED[i].tile == slot) {
+        if (!HERO_RED[i].with) return HERO_RED[i].x;
+        for (int k = 0; k < 160; k += 4) if (ctx->oam[k] && ctx->oam[k] < 160 && ctx->oam[k + 2] == HERO_RED[i].with) return HERO_RED[i].x;
+    }
+    return NULL;
+}
 void gq_tile_row(GBContext *ctx, int slot, int obj, int row, uint8_t *lo, uint8_t *hi) {
     if (!gq_dx_active()) return;
+    if (obj && slot >= 0x40 && S.tile[slot] == 0x1C001u + 16u * (uint32_t)(slot - 0x40)) { const uint8_t *x = hero(ctx, slot); if (x) { *lo ^= x[row * 2]; *hi ^= x[row * 2 + 1]; return; } }
     int c = obj ? obc[slot] : bgc[slot]; uint32_t a = S.tile[slot] - 1;
     if (c & 8) {
         const uint8_t *t = bank1[slot] + row * 2;

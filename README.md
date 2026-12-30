@@ -11,7 +11,8 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
   player's ROM while it runs, so nothing derived from the game is shipped and nothing is compiled on the player's machine.
 - `color/`: every byte the game copies is followed from the ROM to video memory, so each tile is known by its ROM address; tables from
   Gargoyle's Quest DX (`tools/gen_color_data.py`) give its palette.
-- The redrawn tiles of DX (blue wings, scenery) are made in memory from the player's ROM: `color/dx_delta.h` (by `tools/gen_dx_delta.py`)
+- Firebrand is all red, the original drawing without the light line round him: `color/hero_red.h` (by `tools/gen_hero_red.py`) keeps only the dots that change.
+- The redrawn tiles of DX (scenery) are made in memory from the player's ROM: `color/dx_delta.h` (by `tools/gen_dx_delta.py`)
   keeps for each only the number of the nearest ROM tile and the dots that change. The DX setting must look exactly like the DX ROM: `tests/dx_exact.py`.
 - `host/`: window, sound, controllers, buttons on the screen, menu, save states, reduced flashing, God mode for testing.
 

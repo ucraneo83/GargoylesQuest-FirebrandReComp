@@ -235,7 +235,7 @@ static void build(void) {
         }
         break;
     case M_PICTURE:
-        add("DX colours: colours, blue wings and scenery as in our Gargoyle's Quest DX. The others show the original.", "Colours", "%s", col[cfg.color]);
+        add("DX colours: colours and scenery as in our Gargoyle's Quest DX. The others show the original.", "Colours", "%s", col[cfg.color]);
         add("Sharp: every dot the same size. Full height: as large as the screen allows.", "Size", "%s", cfg.size ? "Full height" : "Sharp");
         add("Also with F11.", "Full screen", "%s", cfg.full ? "On" : "Off");
         add("Off: at most ten sprites on a line, as on the Game Boy, so some blink. On: all are drawn.", "Remove sprite limit", "%s", cfg.limit ? "On" : "Off"); break;

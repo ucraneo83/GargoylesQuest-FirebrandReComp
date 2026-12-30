@@ -76,7 +76,7 @@ def label():
     for j, line in enumerate(HALF):
         for i, ch in enumerate(line):
             for k in (12 + i, 43 - i):
-                if ch != ".": p[13 + j, k] = rgb({"B": "C83020" if (i + j) % 5 else "F07058", "W": "4C6282" if (i * 2 + j) % 5 else "90A8C8", "E": "FFF8D0"}[ch])[0]
+                if ch != ".": p[13 + j, k] = rgb({"B": "C83020" if (i + j) % 5 else "F07058", "W": "A02818" if (i * 2 + j) % 5 else "E05840", "E": "FFF8D0"}[ch])[0]
     words(p, "GARGOYLE'S", 9, 2, "FFE8B0", "280818"); words(p, "QUEST", 18, 8, "FFB050", "280818"); return p
 def cartridge():
     p, m = body(); q = label(); r = round_box(x, y, 0, 0, LW, LH, 2); p[LY:LY + LH, LX:LX + LW][r] = q[r]; return p, m
