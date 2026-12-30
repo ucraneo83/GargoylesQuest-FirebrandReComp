@@ -296,8 +296,6 @@ static void begin(int resume) {
 }
 static void find_dx(void) { if (rom_ok) { core_dx_own(rom); dx_ok = 1; } }
 static void try_rom(const char *p) {
-    size_t l = strlen(p);
-    if (l > 4 && !SDL_strcasecmp(p + l - 4, ".ips")) { say("Not needed: the DX pictures are in the program"); return; }
     int r = core_check_rom(p, rom);
     if (r) { if (r == 1) say("The file cannot be read"); rom_ok = 0; wrong_file = 1; open_menu(M_WRONG); return; }
     rom_ok = 1; snprintf(cfg.rom, sizeof cfg.rom, "%s", p);
@@ -673,7 +671,7 @@ int main(int argc, char **argv) {
     find_dirs(opt(argc, argv, "--data-dir")); if (!script) cfg_load();
     if ((v = opt(argc, argv, "--rom"))) { rom_ok = core_check_rom(v, rom) == 0; if (rom_ok) snprintf(cfg.rom, sizeof cfg.rom, "%s", v); }
     else find_rom();
-    if ((v = opt(argc, argv, "--dx"))) { dx_ok = core_dx(v, rom) == 0; if (!dx_ok) fprintf(stderr, "not the DX patch\n"); } else if (!flag(argc, argv, "--no-dx")) find_dx();
+    if (!flag(argc, argv, "--no-dx")) find_dx();
     if (w && (wav = fopen(w, "wb"))) { static const char z[44]; fwrite(z, 1, 44, wav); }
     if (script) {
         if (!rom_ok) { fprintf(stderr, "needs --rom\n"); return 2; }

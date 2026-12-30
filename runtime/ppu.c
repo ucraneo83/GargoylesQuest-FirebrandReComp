@@ -224,6 +224,7 @@ static void render_bg_scanline(GBPPU* ppu, GBContext* ctx, uint8_t* bg_prio) {
 
         /* Read tile index from VRAM bank 0 */
         uint8_t tile_idx = vram_read_bank(ctx, map_offset, 0);
+        if (gq_color_on && !in_window && (tile_idx & 0xFC) == 0x1C) tile_idx = (uint8_t)gq_sand(tile_idx, x, scanline);   /* GQ */
 
         /* CGB: read attributes from VRAM bank 1 */
         uint8_t attrs = 0;

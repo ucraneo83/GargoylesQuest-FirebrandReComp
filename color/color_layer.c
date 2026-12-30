@@ -125,7 +125,7 @@ void gq_tile_row(GBContext *ctx, int slot, int obj, int row, uint8_t *lo, uint8_
     if (c & 8) {
         const uint8_t *t = bank1[slot] + row * 2;
         int fire = S.scene == 5 ? 0x178 : S.scene == 0 || S.scene == 0x60 ? 0x168 : 1000;
-        if (!obj && slot >= fire && slot < fire + 4) t = dx + B8(0x7F00) + (ctx->wram[0x26A] >> 3 & 3) * 64 + (slot - fire) * 16 + row * 2;
+        if (!obj && slot >= fire && slot < fire + 4) t = dx + B8(0x7F00) + ((ctx->wram[0x26A] - 1 - (slot - fire)) >> 3 & 3) * 64 + (slot - fire) * 16 + row * 2;
         *lo = t[0]; *hi = t[1]; return;
     }
     if (slot >= 256 || a < 0x18000 || a >= 0x20000) return;
@@ -135,6 +135,12 @@ void gq_tile_row(GBContext *ctx, int slot, int obj, int row, uint8_t *lo, uint8_
     const uint8_t *base = dx + B11(0x57F0) + (i >> 8) * 2; int at = (base[0] | base[1] << 8) + ((m & 127) - 1) * 8 + row;
     if (at < 0x4000 || at >= 0x8000) return;
     *lo &= dx[B11(at)]; if (!(m & 128)) *hi &= dx[B11(at)];
+}
+
+/* world map: a tuft of grass in the sand of two places is sand in DX (there the map itself is changed, tools/build.py); here only the picture */
+int gq_sand(int tile, int x, int y) {
+    int col = (cam_x + x) >> 4 & 127, row = (cam_y + y) >> 4 & 127;
+    return gq_dx_active() && GQ_SCENE_SET[S.scene & 0xFF] == GQ_SET_WORLD && ((row == 39 && col == 55) || (row == 47 && col == 49)) ? tile + 0x50 : tile;
 }
 
 /* an eight by eight tile has three colours: where arm and folded wing share one, DX puts the wing in a second sprite */
@@ -188,29 +194,23 @@ void gq_line_begin(GBContext *ctx, uint8_t scx, uint8_t scy) {
 }
 
 /* the game fades by its palette registers; in colour the picture goes to white in the same steps */
+/* every colour goes through here: rounded to the Game Boy Color's 32 steps as DX does it (tools/build.py), so that both look the same */
 static uint32_t lighter(uint32_t c, int step) {
-    static const int K[4] = {0, 102, 184, 255};
-    int k = K[step], r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
-    r += (255 - r) * k / 255; g += (255 - g) * k / 255; b += (255 - b) * k / 255;
-    return 0xFF000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
+    static const int K[4] = {0, 40, 72, 100}; uint32_t r = 0xFF;
+    for (int b = 16; b >= 0; b -= 8) { int v = c >> b & 255, q = ((v * 100 + (255 - v) * K[step]) * 31 * 2 + 25500) / 51000; r = r << 8 | (uint32_t)(q << 3 | q >> 2); }
+    return r;
 }
 static int fade(uint8_t p) { return p == 0x18 || p == 0x08 ? 1 : p == 0x04 ? 2 : p == 0x00 ? 3 : 0; }
 
-/* Towns and their rooms: one tile stands on two grounds, or shows the ground round a thing. Which class a dot takes, or -1.
- * The dots of a thing, row by row from..to (16 by 16); what is outside belongs to the ground. */
+/* Without the DX pictures (theirs have it drawn in): what is round a boulder is the cave's floor, round a gravestone grass.
+ * The dots of the stone, row by row from..to (16 by 16). Returns the class of a dot outside it, or -1. */
 static const uint8_t BOULDER[16][2] = {{4,10},{3,11},{1,14},{1,16},{2,16},{2,16},{1,16},{1,16},{1,16},{1,16},{1,16},{1,14},{1,14},{2,13},{3,11},{4,7}};
 static const uint8_t GRAVE[16][2] = {{0,0},{3,9},{1,10},{3,10},{2,10},{1,11},{1,12},{1,15},{0,16},{0,16},{0,16},{0,16},{0,16},{0,16},{0,13},{0,0}};
-#define CAVE_FLOOR 8                                       /* the caves (scenes 3C, 3D): a darker floor than the walls, chosen by the maintainer */
-static const uint32_t CAVE[4] = {0x994E00, 0x561D00, 0x2B0E00, 0x000000};
-static int town_ground(int slot, int shade, int x, int y) {
-    uint32_t a = S.tile[slot] - 1; int px = cam_x + x, py = cam_y + y;
-    if (in(a, 0x198C0, 0x40)) return (px >> 4 & 127) >= 90 ? 4 : 5;      /* broken places: in the roofs of the towns, and in the floors of the rooms, which lie to the left on the map */
-    if (in(a, 0x19D80, 0x40)) { int c = px >> 4 & 127, l = py >> 4 & 127; return !shade && c >= 96 && c < 100 && (l == 4 || l == 5) ? 5 : -1; }      /* the trees round the well stand on paving */
-    if (in(a, 0x19E00, 0xC0) || in(a, 0x19FC0, 0x40)) return CAVE_FLOOR;       /* floor, its shadow and its edge; the hatch */
-    int boulder = in(a, 0x19B40, 0x40), grave = in(a, 0x19D40, 0x40);
-    if (!boulder && !grave) return -1;
+static int town_ground(int slot, int x, int y) {
+    uint32_t a = S.tile[slot] - 1; int px = cam_x + x, py = cam_y + y, boulder = in(a, 0x19B40, 0x40);
+    if (!boulder && !in(a, 0x19D40, 0x40)) return -1;
     const uint8_t *m = (boulder ? BOULDER : GRAVE)[py & 15];
-    return (px & 15) >= m[0] && (px & 15) < m[1] ? -1 : boulder ? CAVE_FLOOR : 1;
+    return (px & 15) >= m[0] && (px & 15) < m[1] ? -1 : boulder ? 6 : 1;
 }
 
 uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int window, int x, int y) {
@@ -220,12 +220,12 @@ uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int win
     step = fade(bgp);
     if (window && slot >= 256) cls = 0;                             /* blank spaces of the window */
     int shade = (step ? 0x6C : bgp) >> (raw * 2) & 3;
-    if (!window && (set == GQ_SET_TOWN || set == GQ_SET_ROOM || set == GQ_SET_DEN)) { int g = town_ground(slot, shade, x, y); if (g >= 0) cls = g; }
-    const uint32_t *p = cls == CAVE_FLOOR ? CAVE : GQ_BG_SETS[set][cls];
+    if (!window && !gq_dx_active() && (set == GQ_SET_TOWN || set == GQ_SET_ROOM || set == GQ_SET_DEN)) { int g = town_ground(slot, x, y); if (g >= 0) cls = g; }
+    const uint32_t *p = GQ_BG_SETS[set][cls];
     if (bgp == 0x93 && set == GQ_SET_TITLE) p = GQ_FLASH[cls];
     if (cls == 3 && (S.scene == 0x0F || S.scene == 0x10)) p = GQ_LAVA;
     if (cls == 1 && shade == 0 && (S.scene == 8 || S.scene == 9)) return lighter(GQ_BG_SETS[set][0][0], step);      /* over the sinking sand: as the cave around it, in a fade too */
-    if (cls == 5 && place && !window) {
+    if (cls == (S.scene == 0x36 ? 3 : 5) && place && !window) {
         int col = (cam_x + x) >> 4 & 255, row = (cam_y + y) >> 4 & 255;
         for (int i = place->first; i < place->first + place->count; i++)
             if (GQ_BLOCKS[i][0] == row && ((col - GQ_BLOCKS[i][1]) & place->mask) < GQ_BLOCKS[i][2]) { p = place->col; break; }
@@ -240,8 +240,8 @@ uint32_t gq_color_obj(GBContext *ctx, int slot, uint8_t raw, uint8_t obp0, uint8
     cls &= 7;
     uint8_t obp = cls == 6 ? obp1 : obp0; int step = fade(obp);
     int shade = 4 - raw;                                            /* 1 black, 2 dark, 3 light */
-    if (S.tile[slot] > 0x1d000 && S.tile[slot] <= 0x1d020 && obp == 0x1C && GQ_SCENE_SET[S.scene & 0xFF] != GQ_SET_TITLE)
-        return raw == 1 ? 0xFF000000u : raw == 2 ? 0xFF666666u : 0xFFADADADu;      /* a stone that falls out of a bridge keeps the greys it had in the bridge */
+    if (cls == 6 && (S.scene == 0 || S.scene == 0x0D || S.scene == 0x0E))      /* the scenes with bridges, without a boss: a stone that falls out keeps the greys it had in the bridge (DX: src/stones.asm) */
+        return lighter(raw == 1 ? 0x000000 : raw == 2 ? 0x666666 : 0xADADAD, step);
     if (cls == 6 && (obp == 0xBC || obp == 0xFC)) shade = obp >> (raw * 2) & 3;
     if (shade == 0) return 0xFFFFFFFFu;
     if (cls == 7 && !(S.scene >= 0x24 && S.scene < 0x60)) return gq_wing_color(raw, obp0);

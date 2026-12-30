@@ -13,9 +13,7 @@ enum { B_A, B_B, B_SELECT, B_START, B_RIGHT, B_LEFT, B_UP, B_DOWN, B_COUNT };
 uint32_t crc32_of(const void *p, size_t n);
 /* 0 = the right ROM, 1 = cannot be read, 2 = another file */
 int  core_check_rom(const char *path, uint8_t *out);
-/* the DX image from the public DX patch (.ips) and the ROM, or from a finished DX file (.gbc). 0 = done, 1 = cannot be read, 2 = another build */
-int  core_dx(const char *path, const uint8_t *rom);
-void core_dx_own(const uint8_t *rom);          /* the same without a file: from the ROM and color/dx_delta.h */
+void core_dx_own(const uint8_t *rom);          /* the DX pictures, from the ROM and color/dx_delta.h */
 int  core_start(const uint8_t *rom, void (*sample)(GBContext *, int16_t, int16_t));
 void core_buttons(unsigned held);          /* bit n = button n */
 int  core_step(void);                      /* a few instructions; 1 = a picture is over */

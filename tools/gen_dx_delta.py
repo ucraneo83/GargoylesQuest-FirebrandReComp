@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Writes color/dx_delta.h: what Gargoyle's Quest DX (MIT) draws differently, as differences to tiles of the player's own ROM.
 Every redrawn tile is kept as the number of the ROM tile nearest to it and the dots that change (XOR); without the ROM it is nothing.
-The rest is DX's own: classes of the tiles, which wing belongs behind which arm, masks of the light rim.   usage: gen_dx_delta.py ROM DX.ips"""
+The rest is DX's own: classes of the tiles, which wing belongs behind which arm, masks of the light rim.   usage: gen_dx_delta.py ROM DX.ips|DX.gbc"""
 import sys, os, zlib
 import numpy as np
 rom = open(sys.argv[1], "rb").read(); f = open(sys.argv[2], "rb").read(); assert zlib.crc32(rom) == 0x0030E61F; o = bytearray(262144); o[:len(rom)] = rom; p = 5
+if len(f) == 262144: o[:] = f; f = b"PATCHEOF"
 while f[p:p + 3] != b"EOF":
     a, n = int.from_bytes(f[p:p + 3], "big"), int.from_bytes(f[p + 3:p + 5], "big"); p += 5
     if n: o[a:a + n] = f[p:p + n]; p += n
     else: n = int.from_bytes(f[p:p + 2], "big"); o[a:a + n] = bytes([f[p + 2]]) * n; p += 3
-crc = zlib.crc32(o); assert crc in (0xA5E35E98,), "another DX build: %08X; look at what changed first" % crc
+crc = zlib.crc32(o); assert crc in (0x6E6BED5A,), "another DX build: %08X; look at what changed first" % crc
 T = np.frombuffer(rom, np.uint8).reshape(-1, 16); W = np.array([bin(i).count("1") for i in range(256)], np.uint8); R = []
 B8, B11 = (lambda a: 0x20000 + a - 0x4000), (lambda a: 0x2C000 + a - 0x4000)
 def raw(a, n): R.append((a, 0xFFFF, bytes(o[a:a + n])))

@@ -12,7 +12,7 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
 - `color/`: every byte the game copies is followed from the ROM to video memory, so each tile is known by its ROM address; tables from
   Gargoyle's Quest DX (`tools/gen_color_data.py`) give its palette.
 - The redrawn tiles of DX (blue wings, scenery) are made in memory from the player's ROM: `color/dx_delta.h` (by `tools/gen_dx_delta.py`)
-  keeps for each only the number of the nearest ROM tile and the dots that change. `tests/dx_own.py` compares them with the DX patch.
+  keeps for each only the number of the nearest ROM tile and the dots that change. The DX setting must look exactly like the DX ROM: `tests/dx_exact.py`.
 - `host/`: window, sound, controllers, buttons on the screen, menu, save states, reduced flashing, God mode for testing.
 
 ## Build and test (WSL)
@@ -21,7 +21,8 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
     cmake -S . -B build && cmake --build build  # elsewhere: any Linux with SDL2, for that machine only
     android/build.sh                            # build-android/GargoylesQuest-Android.apk (NDK, SDL2 sources, Gradle: see the script)
     tests/check.sh build-rc/GargoylesQuest ROM
-    python3 tests/compare_dx.py build-rc/GargoylesQuest ROM out/dx DX.ips   # every place beside the DX build
+    python3 tests/dx_exact.py build-rc/GargoylesQuest ROM DX.gbc out/exact 0/2   # every place beside the DX ROM, dot for dot (and 1/2)
+    python3 tests/dx_boot.py build-rc/GargoylesQuest ROM DX.gbc out/boot        # the same from power-on
     python3 tests/compare_shades.py build-rc/GargoylesQuest ROM out/shades  # the original's shades beside our Game Boy core
     python3 tests/seams.py build-rc/GargoylesQuest ROM DX.gbc out/seams     # every background drawn whole, with a list of colour seams
     (in play/) python3 places.py PROGRAM ../out/seams ../out/places        # the recorded journey, with pictures of the towns' changed places

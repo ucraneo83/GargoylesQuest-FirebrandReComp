@@ -2,10 +2,10 @@
 """The whole journey with the DX pictures and reduced flashing on: the game itself must run exactly as without them.
 Work RAM after every press beside the play core; save places taken on the way must show the same picture in a new run of the program;
 from the places in stages he is dropped into a pit with God mode on; pictures every 300 frames; brightness as made and as shown.
-usage (from play/): python3 whole.py PROGRAM DX.ips OUT_DIR   needs roms/gq1.gb and out/S (run.py)"""
+usage (from play/): python3 whole.py PROGRAM OUT_DIR   needs roms/gq1.gb and out/S (run.py)"""
 import sys, os, re, subprocess, zlib, tempfile, time, shutil
 import numpy as np
-PROG, DX, OUT = map(os.path.abspath, sys.argv[1:4]); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT + "/pics"); os.makedirs(OUT + "/st"); bad = []
+PROG, OUT = map(os.path.abspath, sys.argv[1:3]); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT + "/pics"); os.makedirs(OUT + "/st"); bad = []
 sys.argv = ["x"]; from tr import *
 I = chain(pickle.load(open("out/S/c50.pkl", "rb"))); p = P(); g = p.g; L.gb_god(1); L.gb_skip(1); ref = []; S = ["LOG %s/log\n" % OUT]; PL = []; T = 0; nx = 0; keep = []; t0 = time.time()
 for k, (b, n) in enumerate(I):
@@ -15,7 +15,7 @@ for k, (b, n) in enumerate(I):
         if k % 170 == 0 and n == 0: keep.append((k, p.place, g.rd(0xc200), g.rd(0xc20a), g.rd(0xc20e))); S.append("SAVE %s/st/%d.state\nRUN 3 %s\nHASH\nLOAD %s/st/%d.state\n" % (OUT, k, b, OUT, k))
 print("play core", round(time.time() - t0), "s,", T, "frames,", len(keep), "save places", flush=True)
 def run(s, *o):
-    r = subprocess.run([PROG, "--script", "-", "--color", "0", "--dx", DX, "--rom", "roms/gq1.gb", "--data-dir", tempfile.gettempdir(), *o], input=s, text=True, capture_output=True); assert r.returncode == 0 and "DX pictures" in r.stderr, r.stderr; return r.stdout.split("\n")
+    r = subprocess.run([PROG, "--script", "-", "--color", "0", "--rom", "roms/gq1.gb", "--data-dir", tempfile.gettempdir(), *o], input=s, text=True, capture_output=True); assert r.returncode == 0 and "DX pictures" in r.stderr, r.stderr; return r.stdout.split("\n")
 t0 = time.time(); o = run("".join(S), "--god", "--reduced-flashing"); M = [x.split()[0] for x in o if re.match("[0-9A-F]{8} [0-9A-F]{8} ", x)]; H = [x for x in o if x.startswith("hash")]
 assert len(M) == len(ref) and len(H) == len(keep), (len(M), len(ref), len(H), len(keep)); d = [i for i in range(len(M)) if int(M[i], 16) != ref[i][0]]
 print("program", round(time.time() - t0), "s; work RAM different after", len(d), "of", len(M), "presses", [ref[i][1:] for i in d[:5]], flush=True); bad += d

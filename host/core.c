@@ -30,30 +30,7 @@ int core_check_rom(const char *path, uint8_t *out) {
     if (out) memcpy(out, buf, ROM_SIZE);
     return 0;
 }
-int core_dx(const char *path, const uint8_t *rom) {
-    static uint8_t f[GQ_DX_SIZE + 1], out[GQ_DX_SIZE], image[GQ_DX_SIZE]; size_t n, p = 5, end = ROM_SIZE;
-    FILE *h = fopen(path, "rb");
-    if (!h) return 1;
-    n = fread(f, 1, sizeof f, h); fclose(h);
-    if (n == GQ_DX_SIZE) memcpy(out, f, n);
-    else {
-        if (n < 8 || memcmp(f, "PATCH", 5)) return 2;
-        memset(out, 0, sizeof out); memcpy(out, rom, ROM_SIZE);
-        while (p + 3 <= n && memcmp(f + p, "EOF", 3)) {
-            if (p + 5 > n) return 2;
-            size_t at = (size_t)f[p] << 16 | f[p + 1] << 8 | f[p + 2], len = (size_t)f[p + 3] << 8 | f[p + 4]; p += 5;
-            if (len) { if (p + len > n || at + len > sizeof out) return 2; memcpy(out + at, f + p, len); p += len; }
-            else { if (p + 3 > n) return 2; len = (size_t)f[p] << 8 | f[p + 1]; if (at + len > sizeof out) return 2; memset(out + at, f[p + 2], len); p += 3; }
-            if (at + len > end) end = at + len;
-        }
-        if (end != GQ_DX_SIZE) return 2;
-    }
-    static const uint32_t known[] = GQ_DX_BUILDS; uint32_t crc = crc32_of(out, GQ_DX_SIZE); size_t k = 0;
-    while (k < sizeof known / sizeof *known && known[k] != crc) k++;
-    if (k == sizeof known / sizeof *known) return 2;
-    memcpy(image, out, sizeof image); gq_dx_set(image); return 0;
-}
-/* the DX pictures without a file: made in memory from the player's ROM and the list of differences */
+/* the DX pictures: made in memory from the player's ROM and the list of differences */
 void core_dx_own(const uint8_t *rom) {
     static uint8_t image[GQ_DX_SIZE]; const uint8_t *q = GQ_DELTA_DATA; memcpy(image, rom, ROM_SIZE);
     for (size_t i = 0; i < sizeof GQ_DELTA / sizeof *GQ_DELTA; q += GQ_DELTA[i].n, i++)
