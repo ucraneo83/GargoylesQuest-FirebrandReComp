@@ -2,6 +2,7 @@
  * places, letters, cast; MIT). This native version was built with Claude under supervision. */
 #include "color_layer.h"
 #include "color_data.h"
+#include "ppu.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -144,6 +145,23 @@ int gq_sand(int tile, int x, int y) {
     return gq_dx_active() && GQ_SCENE_SET[S.scene & 0xFF] == GQ_SET_WORLD && ((row == 39 && col == 55) || (row == 47 && col == 49)) ? tile + 0x50 : tile;
 }
 
+/* Slopes: their empty half shows the wall behind them going on, not a triangle of its own (user, 2026-12-30).
+ * Takes the place of a cell in the tile map and a dot in its block of 16; returns the place the dot is to be taken from: the same dot of the block beside or above. */
+int gq_behind(GBContext *ctx, int map, int col, int row, int x, int y) {
+    static const uint8_t RISE[16] = {16,16,14,11,9,8,8,7,6,4,3,3,2,1,0,0}, FALL[16] = {0,0,3,5,6,7,8,8,10,12,13,14,14,15,16,16}, RAMP[16] = {11,10,10,9,9,8,7,6,5,4,3,2,1,0,0,0};
+    int at = map + row * 32 + col, lcdc = ((GBPPU *)ctx->ppu)->lcdc; const uint8_t *v = ctx->vram;
+#define SLOT(t) ((t) >= 128 || lcdc & 0x10 ? (t) : 256 + (t))
+    uint32_t a = (S.tile[SLOT(v[at])] - 1) & ~0x3Fu; int fall = a == 0x1EBC0;
+    if (!gq_dx_active() || (a != 0x1EA40 && !fall && a != 0x19500)) return at;
+    if (fall ? x < FALL[y] : x >= (a == 0x19500 ? RAMP : RISE)[y]) return at;
+    for (int k = 0; k < 2; k++) {              /* beside, on the empty side, or above: only a far wall goes on, not a bridge, a plant or rock */
+        int n = k ? map + ((row - 2) & 31) * 32 + col : map + row * 32 + ((col + (fall ? 2 : -2)) & 31), s = SLOT(v[n]);
+        if (bgc[s] == (a == 0x19500 ? 1 : 5)) return n;
+    }
+#undef SLOT
+    return at;
+}
+
 /* an eight by eight tile has three colours: where arm and folded wing share one, DX puts the wing in a second sprite */
 int gq_wing_behind(GBContext *ctx, int slot) { (void)ctx; return gq_dx_active() && obc[slot] == 9 ? dx[B11(0x4F00) + slot] : 0; }
 void gq_wing_row(int t, int row, uint8_t *lo, uint8_t *hi) { *lo = bank1[t][row * 2]; *hi = bank1[t][row * 2 + 1]; }
@@ -203,17 +221,6 @@ static uint32_t lighter(uint32_t c, int step) {
 }
 static int fade(uint8_t p) { return p == 0x18 || p == 0x08 ? 1 : p == 0x04 ? 2 : p == 0x00 ? 3 : 0; }
 
-/* Without the DX pictures (theirs have it drawn in): what is round a boulder is the cave's floor, round a gravestone grass.
- * The dots of the stone, row by row from..to (16 by 16). Returns the class of a dot outside it, or -1. */
-static const uint8_t BOULDER[16][2] = {{4,10},{3,11},{1,14},{1,16},{2,16},{2,16},{1,16},{1,16},{1,16},{1,16},{1,16},{1,14},{1,14},{2,13},{3,11},{4,7}};
-static const uint8_t GRAVE[16][2] = {{0,0},{3,9},{1,10},{3,10},{2,10},{1,11},{1,12},{1,15},{0,16},{0,16},{0,16},{0,16},{0,16},{0,16},{0,13},{0,0}};
-static int town_ground(int slot, int x, int y) {
-    uint32_t a = S.tile[slot] - 1; int px = cam_x + x, py = cam_y + y, boulder = in(a, 0x19B40, 0x40);
-    if (!boulder && !in(a, 0x19D40, 0x40)) return -1;
-    const uint8_t *m = (boulder ? BOULDER : GRAVE)[py & 15];
-    return (px & 15) >= m[0] && (px & 15) < m[1] ? -1 : boulder ? 6 : 1;
-}
-
 uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int window, int x, int y) {
     (void)ctx;
     int set = GQ_SCENE_SET[S.scene & 0xFF], cls = bgc[slot] & 7, step;
@@ -221,7 +228,6 @@ uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int win
     step = fade(bgp);
     if (window && slot >= 256) cls = 0;                             /* blank spaces of the window */
     int shade = (step ? 0x6C : bgp) >> (raw * 2) & 3;
-    if (!window && !gq_dx_active() && (set == GQ_SET_TOWN || set == GQ_SET_ROOM || set == GQ_SET_DEN)) { int g = town_ground(slot, x, y); if (g >= 0) cls = g; }
     const uint32_t *p = GQ_BG_SETS[set][cls];
     if (bgp == 0x93 && set == GQ_SET_TITLE) p = GQ_FLASH[cls];
     if (cls == 3 && (S.scene == 0x0F || S.scene == 0x10)) p = GQ_LAVA;

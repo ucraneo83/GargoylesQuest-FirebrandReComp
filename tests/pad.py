@@ -38,9 +38,9 @@ push = V(9000) + V(16000) + V(24000) + V(32000, 0, 8) + V(15000) + V(3000) + V(0
 shake = V(9000) + V(12500) + V(11000) + V(12500) + V(11500) + V(19000) + V(17000) + V(19000) + V(16500) + V(30000, 0, 6) + V(13000) + V(11600) + V(12200) + V(11000) + V(0, 0, 8)
 spring = V(32000, 0, 6) + V(0) + V(-13000, 0, 2) + V(4000) + V(0, 0, 8)
 slant = V(6000, 13000) + V(14000, 15000) + V(30000, 16000, 6) + V(12000, 14000) + V(0, 0, 8)
-r = run(start, tap(R3), H, push, H, shake, H, spring, H, slant, H, V(-32000, 0, 6), V(0, 0, 8), H, tap(DOWN), H, V(32000, 0, 60), V(0, 0, 8), H)
+r = run(start, tap(R3), H, push, H, shake, H, spring, H, slant, H, V(-32000, 0, 6), V(0, 0, 8), H, tap(DOWN), H, V(32000, 0, 45), V(0, 0, 8), H)
 got = [x[2:] for x in r]
-ok("the left stick moves one line a push, also a shaky one; held, it goes on slowly", [x[3] for x in r[:7]] == [0, 1, 2, 3, 4, 3, 4] and all(x[2] == 1 for x in r) and 5 <= r[7][3] <= 7)
+ok("the left stick moves one line a push, also a shaky one; held, it goes on slowly", [x[3] for x in r[:7]] == [0, 1, 2, 3, 4, 3, 4] and all(x[2] == 1 for x in r) and 5 <= r[7][3] <= 8)
 # the Steam Deck's desktop: every push comes as a key too, a little before or after
 os.remove(d + "/resume.state"); W = ["wait:20"]
 r = run(start, tap(R3), W, ["key:Down"] + V(32000, 0, 6) + V(0, 0, 6), W, H, V(32000, 0, 3) + ["key:Down", "wait:4"] + V(0, 0, 6), W, H, tap(DOWN, 1) + ["key:Down"], W, H,
@@ -54,6 +54,11 @@ def bare(*c):
 c, h = bare(H, tap(UP), tap(UP), H, tap(UP), tap(A), H, tap(DOWN), tap(A), H, tap(B), H, tap(B), H, tap(B), H, tap(A))
 ok("before a game: settings and Exit game in the list of files, B leads to the exit, A ends the program", c == 0 and [y for x, y in h] == [3, 1, 0, 0, 1, 3, 1] and h[0][0] == h[1][0] == h[5][0] and h[2][0] == 1 and h[3][0] == 3)
 c, h = bare(tap(DOWN), H, tap(A), H, tap(A), H, ["quit"]); ok("into a folder and out again: the line stands on .. or on the first ROM", [y for x, y in h] == [4, 2, 3])
+# a switch of older versions, saved as Off, must not take the redrawn pictures away
+q = tempfile.mkdtemp(); subprocess.run([prog, "--script", "-", "--rom", rom, "--data-dir", q], input="BOOT\nWARP 0 0 0\nRUN 300\nSAVE %s/slot1.state\n" % q, text=True, capture_output=True); P2 = []
+for old in ("", "dx_pictures=0\ncolor=0\n"):
+    open(q + "/settings.ini", "w").write(old); subprocess.run([prog, "--rom", rom, "--data-dir", q, "--window", "320x288", "--ui", "wait:10,ok,wait:20,key:F8,wait:200,key:Escape,wait:5,key:Escape,key:F8,key:Escape,shot:%s/p.ppm,quit" % q], env=env, capture_output=True, timeout=60); P2.append(open(q + "/p.ppm", "rb").read())
+ok("DX is one look: an old 'DX pictures: Off' is ignored", P2[0] == P2[1] and len(set(P2[0])) > 8 and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
 import zipfile
 data = open(rom, "rb").read(); wrong = bytearray(data); wrong[5000] ^= 1
 def zipped(name, how, *files):

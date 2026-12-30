@@ -7,6 +7,14 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
+                     DX is one look now: the switch "DX pictures" is gone, and one
+                     that an older version saved as Off is ignored (it gave red
+                     wings and pale boxes on slopes and trees). Slopes: the wall
+                     behind them goes on up to the rock. A cartridge, our own
+                     drawing, on the start screens. Saves of the builds before
+                     work.
+  0.4.5   2026-12-30   Steam Deck / Linux E0912EFB, Windows 18F217DF, Android
+                     3920BBFD.
                      The ROM can be in a zip on the Steam Deck and Windows too.
                      "Exit game" and the settings are on every first screen, also
                      where the ROM is chosen. In the menu one push of the left

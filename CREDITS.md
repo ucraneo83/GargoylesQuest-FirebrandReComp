@@ -6,6 +6,7 @@
   differences to tiles of the player's ROM.
 - The Game Boy core used only for tests (`tests/core`, `play/core`) and the scripts in `play/` come from Gargoyle's Quest DX (MIT).
 - **SDL2** (zlib): window, sound, controllers; on Android also its Java window classes (`org.libsdl.app`).
+- The drawing of the cartridge is ours, after the one in FF Legend ReComp (MIT, ours); no official art.
 - The layout of the settings menu follows the Quintet ReComps; none of its code is used.
 
 What this project adds (`host/`, `color/`, `android/`, `tools/`, `tests/`) was built with Claude, from Anthropic, under the maintainer's supervision.

@@ -222,6 +222,8 @@ static void render_bg_scanline(GBPPU* ppu, GBContext* ctx, uint8_t* bg_prio) {
         uint8_t tile_row = map_y / 8;
         uint16_t map_offset = tilemap_addr + tile_row * 32 + tile_col;
 
+        if (gq_color_on && !in_window) map_offset = (uint16_t)(0x8000 + gq_behind(ctx, tilemap_addr & 0x1FFF, tile_col, tile_row, map_x & 15, map_y & 15));   /* GQ */
+
         /* Read tile index from VRAM bank 0 */
         uint8_t tile_idx = vram_read_bank(ctx, map_offset, 0);
         if (gq_color_on && !in_window && (tile_idx & 0xFC) == 0x1C) tile_idx = (uint8_t)gq_sand(tile_idx, x, scanline);   /* GQ */

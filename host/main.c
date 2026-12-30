@@ -16,6 +16,7 @@
 #include "color_layer.h"
 #include "font.h"
 #include "touch.h"
+#include "cartridge.h"
 #ifdef __ANDROID__
 #include <jni.h>
 #define ANDROID_APP 1
@@ -36,7 +37,7 @@ static const char *BKEY[B_COUNT] = {"a", "b", "select", "start", "right", "left"
 enum { K_FAST = B_COUNT, KEYS };
 #define AXIS 100            /* pad codes from here: 100 + axis * 2 + (1 if positive) */
 static struct {
-    int color, size, full, limit, volume, flash, speed, dead, vsync, redraw, god, touch, tsize;
+    int color, size, full, limit, volume, flash, speed, dead, vsync, god, touch, tsize;
     int key[KEYS], pad[KEYS];
     char rom[1024];
 } cfg;
@@ -51,13 +52,13 @@ static void defaults_controls(void) {
 }
 static void defaults(void) {
     char rom[1024]; memcpy(rom, cfg.rom, sizeof rom); memset(&cfg, 0, sizeof cfg); memcpy(cfg.rom, rom, sizeof rom);
-    cfg.volume = 80; cfg.speed = 100; cfg.vsync = 1; cfg.redraw = 1; cfg.full = 1; cfg.touch = 50; cfg.tsize = 100; defaults_controls();
+    cfg.volume = 80; cfg.speed = 100; cfg.vsync = 1; cfg.full = 1; cfg.touch = 50; cfg.tsize = 100; defaults_controls();
 }
 static char dir[1024];                     /* where settings and saves are */
 static void path_of(char *out, size_t n, const char *name) { snprintf(out, n, "%s%s", dir, name); }
 static const struct { const char *name; int *v, lo, hi; } OPT[] = {
     {"color", &cfg.color, 0, 2}, {"size", &cfg.size, 0, 1}, {"fullscreen", &cfg.full, 0, 1}, {"no_sprite_limit", &cfg.limit, 0, 1},
-    {"volume", &cfg.volume, 0, 100}, {"reduced_flashing", &cfg.flash, 0, 1}, {"speed", &cfg.speed, 50, 200}, {"dead_zone", &cfg.dead, 10, 80}, {"dx_pictures", &cfg.redraw, 0, 1}, {"god_mode", &cfg.god, 0, 1},
+    {"volume", &cfg.volume, 0, 100}, {"reduced_flashing", &cfg.flash, 0, 1}, {"speed", &cfg.speed, 50, 200}, {"dead_zone", &cfg.dead, 10, 80}, {"god_mode", &cfg.god, 0, 1},
     {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}};
 static int touch_on = ANDROID_APP, touch_shown = 1;      /* a screen with buttons on it; they go away while a controller is used */
 static void cfg_save(void) {
@@ -227,11 +228,10 @@ static void build(void) {
         if (running) add("Back to the title. Where you were is kept: Save states, last row.", "Reset the game", confirm_row == 7 ? "press again" : NULL);
         add(running ? "Ends the program. Your place is kept: you can go on from here next time." : "Ends the program.", "Exit game", NULL); break;
     case M_PICTURE:
-        add("DX colours: the palettes of our Gargoyle's Quest DX. The others show the original's four shades.", "Colours", "%s", col[cfg.color]);
+        add("DX colours: colours, blue wings and scenery as in our Gargoyle's Quest DX. The others show the original.", "Colours", "%s", col[cfg.color]);
         add("Sharp: every dot the same size. Full height: as large as the screen allows.", "Size", "%s", cfg.size ? "Full height" : "Sharp");
         add("Also with F11.", "Full screen", "%s", cfg.full ? "On" : "Off");
-        add("Off: at most ten sprites on a line, as on the Game Boy, so some blink. On: all are drawn.", "Remove sprite limit", "%s", cfg.limit ? "On" : "Off");
-        add("Firebrand's blue wings and the scenery as redrawn in our Gargoyle's Quest DX. Off: the original's drawings.", "DX pictures", "%s", cfg.redraw ? "On" : "Off"); break;
+        add("Off: at most ten sprites on a line, as on the Game Boy, so some blink. On: all are drawn.", "Remove sprite limit", "%s", cfg.limit ? "On" : "Off"); break;
     case M_SOUND: add("Left and right change it.", "Volume", "%d%%", cfg.volume); break;
     case M_CONTROLS:
         add("Keys for the game.", "Keyboard", ">"); add("Buttons for the game. The left stick always moves too.", "Controller", ">");
@@ -289,7 +289,7 @@ static void parent(void) {
 }
 static SDL_Window *win; static SDL_GameController *pads[8];
 static void fullscreen(int on) { cfg.full = on; if (win) SDL_SetWindowFullscreen(win, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); }
-static void apply(void) { gq_calm = cfg.flash; gq_color_on = cfg.color == 0; gq_no_sprite_limit = cfg.limit; if (gq_god != cfg.god) { gq_god = cfg.god; core_god_clear(); } if (gq_dx_on != cfg.redraw) { gq_dx_on = cfg.redraw; gq_color_refresh(); } }
+static void apply(void) { gq_calm = cfg.flash; gq_color_on = cfg.color == 0; gq_no_sprite_limit = cfg.limit; if (gq_god != cfg.god) { gq_god = cfg.god; core_god_clear(); } }
 static void keep_place(void) { char p[1100]; if (!running) return; state_path(p, sizeof p, 0); if (core_save(p)) has_resume = 1; }
 static void begin(int resume) {
     if (!resume && has_resume) {         /* a new start does not wipe the place that was there */
@@ -354,7 +354,7 @@ static void act(int a) {
         else quit = 1;
         break;
     case M_PICTURE:
-        if (r == 0) cfg.color = cyc(cfg.color, d, 3); else if (r == 1) cfg.size ^= 1; else if (r == 2) fullscreen(!cfg.full); else if (r == 3) cfg.limit ^= 1; else if (dx_ok) cfg.redraw ^= 1;
+        if (r == 0) cfg.color = cyc(cfg.color, d, 3); else if (r == 1) cfg.size ^= 1; else if (r == 2) fullscreen(!cfg.full); else cfg.limit ^= 1;
         break;
     case M_SOUND: cfg.volume += ok ? 0 : d * 10; if (cfg.volume < 0) cfg.volume = 0; if (cfg.volume > 100) cfg.volume = 100; break;
     case M_CONTROLS:
@@ -378,6 +378,7 @@ static void act(int a) {
     }
     apply(); cfg_save(); if (menu) build();
 }
+static void cartridge(int x, int y) { for (int j = 0; j < CART_H; j++) for (int i = 0; i < CART_W; i++) if (CART[j * CART_W + i]) sheet[(y + j) * MW + x + i] = CART_PAL[CART[j * CART_W + i]]; }
 static void draw_menu(void) {
     static const char *title[] = {"", "SETTINGS", "PICTURE", "SOUND", "CONTROLS", "KEYBOARD", "CONTROLLER", "ACCESSIBILITY", "SAVE STATES", "GARGOYLE'S QUEST", "CHOOSE YOUR ROM", "THIS IS NOT THE RIGHT FILE", "TESTING"};
     if (menu == M_WRONG) title[M_WRONG] = wrong_file ? "THIS IS NOT THE RIGHT FILE" : "CHOOSE YOUR ROM";
@@ -391,10 +392,12 @@ static void draw_menu(void) {
         if (row >= top + lines) top = row - lines + 1;
         for (int i = top; i < rn && i < top + lines; i++, y += 12) {
             if (i == row) box(10, y - 2, MW - 20, 11, C_BAR);
-            char l[60]; snprintf(l, sizeof l, "%.*s", R[i].value[0] ? 34 : 48, R[i].label);
-            text(16, y, i == row ? 0xFFFFFFFFu : C_TEXT, l); textr(MW - 16, y, i == row ? 0xFFFFFFFFu : C_VAL, R[i].value);
+            int list = menu == M_BROWSE, right = list ? MW - 90 : MW - 16;            /* beside the list of files stands the cartridge */
+            char l[60]; snprintf(l, sizeof l, "%.*s", list ? 35 : R[i].value[0] ? 34 : 48, R[i].label);
+            text(16, y, i == row ? 0xFFFFFFFFu : C_TEXT, l); if (!list || strlen(R[i].label) < 28) textr(right, y, i == row ? 0xFFFFFFFFu : C_VAL, R[i].value);
         }
         if (top + lines < rn) textr(MW - 16, y - 1, C_DIM, "more below");
+        if (menu == M_BROWSE) cartridge(MW - 80, 48); else if (menu == M_START || menu == M_WRONG) cartridge((MW - CART_W) / 2 + (menu == M_START && rn > 4 ? 40 : 0), 75);
         box(10, 152, MW - 20, 1, C_BAR); if (R[row].help) para(16, 154, 48, C_DIM, R[row].help);
         if (touch_on && touch_shown) text(16, 187, C_DIM, menu == M_START || menu == M_WRONG ? "Tap a line" : "Tap a line: choose    Tap here: back");
         else text(16, 187, C_DIM, menu == M_START || menu == M_WRONG || (menu == M_BROWSE && !rom_ok && row == 1) ? "Enter / A: choose" : menu == M_BROWSE && !rom_ok ? "Enter / A: choose    Esc / B: exit" : "Enter / A: choose    Esc / B: back");

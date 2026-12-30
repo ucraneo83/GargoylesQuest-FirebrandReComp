@@ -7,7 +7,7 @@
 5. **Colours**: the opening, the first stage, the map, the first town. Take a picture of anything in a wrong colour.
    Are his wings blue? Look at him standing,
    walking, flying, on a wall and shooting.
-   New in this version: the burning windows of the first stage, and stones that fall out of the bridges (they stay grey).
+   New in this version: the slopes of the first stage (the grey wall goes on up to the rock) and the trees there. The menu shows @V@ at the top right.
    **Menu**: does one push of the left stick move one line? Is it clear how to reach the menu, the settings and Exit game, also before the game starts?
 6. **Saving**: save in a place, play on, load it. Quit in the middle of a stage and choose Continue.
 7. **Sleep**: put the Deck to sleep during play and wake it.

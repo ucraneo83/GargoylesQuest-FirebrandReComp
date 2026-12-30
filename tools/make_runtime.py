@@ -125,6 +125,7 @@ sub("ppu.c", "                /* Clear frame ready to avoid stale frame renderin
 """)
 sub("ppu.c", "        uint8_t bit = 7 - pixel_x;\n", "        if (gq_color_on && !(in_window && tile_addr >= 0x9000)) gq_tile_row(ctx, (tile_addr & 0x1FFF) / 16, 0, pixel_y, &lo, &hi);   /* GQ */\n\n        uint8_t bit = 7 - pixel_x;\n")
 sub("ppu.c", "        bool behind_bg = (sprite->flags & OAM_PRIORITY);\n", "        if (gq_color_on) gq_tile_row(ctx, tile_idx + (line >= 8 ? 1 : 0), 1, line & 7, &lo, &hi);   /* GQ */\n\n        bool behind_bg = (sprite->flags & OAM_PRIORITY);\n")
+sub("ppu.c", "        /* Read tile index from VRAM bank 0 */\n", "        if (gq_color_on && !in_window) map_offset = (uint16_t)(0x8000 + gq_behind(ctx, tilemap_addr & 0x1FFF, tile_col, tile_row, map_x & 15, map_y & 15));   /* GQ */\n\n        /* Read tile index from VRAM bank 0 */\n")
 sub("ppu.c", "        uint8_t tile_idx = vram_read_bank(ctx, map_offset, 0);\n", "        uint8_t tile_idx = vram_read_bank(ctx, map_offset, 0);\n        if (gq_color_on && !in_window && (tile_idx & 0xFC) == 0x1C) tile_idx = (uint8_t)gq_sand(tile_idx, x, scanline);   /* GQ */\n")
 sub("audio.c", "typedef struct GBAudio {", "/* GQ: size of the state, for save states */\ntypedef struct GBAudio {")
 F["audio.c"] += "\n/* GQ */\nsize_t gb_audio_state_size(void) { return sizeof(GBAudio); }\n"
