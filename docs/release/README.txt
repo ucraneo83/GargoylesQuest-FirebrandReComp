@@ -13,8 +13,7 @@ BUILDS (newest first)
                      302D340D.
                      Firebrand is all red again, wings too: the original drawing,
                      but without the light line round him. Saves of the builds
-                     before work. Windows: on some PCs the game and its
-                     menu ran many times too slowly (0.4.8).
+                     before work.
   0.4.8   2026-12-30   Steam Deck / Linux E887FAB6, Windows 74A9B31B, Android
                      87D336D8.
                      Windows: the window stayed black on some PCs (0.4.7 and all
