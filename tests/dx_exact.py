@@ -20,9 +20,14 @@ say("BOOT\nSAVE %s/b.state\n" % D, "save"); g = GB(dx, 1); g.brk(0x01e1)
 for i in range(400):
     if g.run(5, "start" if i % 4 == 0 else ""): break
 g.brk(-1); st = g.save()
+sys.path.insert(0, G + "/tools"); _c = os.getcwd(); os.chdir(G); import gqmap; os.chdir(_c); SL = {}
+def slopes(k, w):          # dots where DX (build 27) cannot show the wall behind a slope: all but the first tile of the blocks 1EA40 and 19500
+    if k[0] or k[1] not in (0, 4): return None
+    if k not in SL: _c = os.getcwd(); os.chdir(G); M, T = gqmap.region(*k), gqmap.tileset(*k); os.chdir(_c); SL[k] = np.vectorize(lambda v: T.get(v if v >= 128 else 256 + v, 0) or 0)(M)
+    A = SL[k]; y = np.arange(144) + (w[0x362] | w[0x363] << 8); x = np.arange(160) + (w[0x364] | w[0x365] << 8); a = A[np.ix_(y // 8 % A.shape[0], x // 8 % A.shape[1])]; return np.isin(a & ~0x3F, (0x1EA40, 0x19500)) & (a & 0x3F > 0)
 def key(w):      # DX keeps palette and tile bank in the four low bits of a sprite's last byte
     return b"".join(w[i:i + 3] + bytes([w[i + 3] & 0xF0]) for i in range(0, 0xA0, 4) if 0 < w[i] < 160) + b"|" + w[0x362:0x366] + w[0x7AF:0x7B0]
-tot = same = miss = 0; per = []; pairs = collections.Counter(); left = collections.Counter()
+tot = same = miss = known = 0; per = []; pairs = collections.Counter(); left = collections.Counter()
 for k in P:
     I = A if k[0] == 0 else T; F = [b for n, b in I for _ in range(n)]; N = len(F)
     if os.path.exists(D + "/ram"): os.remove(D + "/ram")
@@ -41,7 +46,7 @@ for k in P:
     for i in range(12, N):            # the picture shows the list of one frame before: both must be the same. The first ones, while moving tiles catch up, do not count
         q = seen.get(K[i - 1] + b'/' + K[i] + ram[i * 8192 + 0x26A:i * 8192 + 0x26B])
         if not q: m += 1; continue
-        a = np.asarray(Image.open("%s/%d.ppm" % (D, i)).convert("RGB")); d = [(a >> 3 != b).any(-1) for _, b in q]; z = min(range(len(d)), key=lambda j: d[j].sum()); n = int(d[z].sum())
+        a = np.asarray(Image.open("%s/%d.ppm" % (D, i)).convert("RGB")); free = slopes(k, ram[i * 8192:i * 8192 + 8192]); d = [(a >> 3 != b).any(-1) & (True if free is None else ~free) for _, b in q]; known += int(free is not None and ((a >> 3 != q[0][1]).any(-1) & free).any()); z = min(range(len(d)), key=lambda j: d[j].sum()); n = int(d[z].sum())
         if not n: ok += 1; continue
         b = q[z][1] << 3
         if os.environ.get('ONLY'): Y, X = np.nonzero(d[z]); print(k, 'picture', i, 'counter %02x' % ram[i * 8192 + 0x26A], n, 'dots, x %d-%d y %d-%d' % (X.min(), X.max(), Y.min(), Y.max()), collections.Counter('%02x%02x%02x>%02x%02x%02x' % (*u, *v) for u, v in zip(a[d[z]] & 248, b[d[z]])).most_common(3), flush=True)
@@ -51,7 +56,7 @@ for k in P:
     if worst[0]:
         im = Image.new("RGB", (486, 144)); im.paste(Image.fromarray(worst[2]), (0, 0)); im.paste(Image.fromarray(worst[3]), (163, 0)); im.paste(Image.fromarray((worst[4] * 255).astype(np.uint8)), (326, 0)); im.save("%s/%d_%02x_%d.png" % (out, *k))
 p.stdin.close(); shutil.rmtree(D)
-print("pictures %d, moment found in DX %d, all dots the same %d (%.2f%%)" % (tot, tot - miss, same, 100 * same / max(1, tot - miss)))
+print("pictures with the known difference at slopes:", known); print("pictures %d, moment found in DX %d, all dots the same %d (%.2f%%)" % (tot, tot - miss, same, 100 * same / max(1, tot - miss)))
 for k, ok, f, m, w in per:
     if ok < f or m > 20: print("%d:%02x.%d same %d of %d, not found %d, most dots different %d" % (*k, ok, f, m, w))
 print("program>DX", pairs.most_common(24)); sys.exit(same != tot - miss)

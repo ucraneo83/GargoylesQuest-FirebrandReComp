@@ -164,7 +164,9 @@ static uint8_t rom[ROM_SIZE]; static int wrong_file;
 typedef struct { char label[256], value[40]; const char *help; } Row;
 static Row R[2600]; static int rn;
 static char bdir[900]; static int bkind[2600];   /* 0 folder, 1 file, 2 settings, 3 exit */
-static void say(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(note, sizeof note, f, a); va_end(a); note_until = SDL_GetTicks() + 2500; }
+static int ui_on; static Uint32 ui_clock;       /* tests with --ui go by their own steps of 16 ms, not by the speed of the computer */
+static Uint32 ticks(void) { return ui_on ? ui_clock : SDL_GetTicks(); }
+static void say(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(note, sizeof note, f, a); va_end(a); note_until = ticks() + 2500; }
 static void add(const char *help, const char *label, const char *f, ...) {
     if (rn >= COUNT(R)) return;
     Row *r = &R[rn++]; snprintf(r->label, sizeof r->label, "%s", label); r->help = help; r->value[0] = 0;
@@ -246,7 +248,7 @@ static void build(void) {
     case M_KEYS: case M_PAD:
         for (int i = 0; i < KEYS; i++)
             add(menu == M_KEYS ? "Choose it, then press the new key. Esc or 5 seconds without a key leave it as it is." : "Choose it, then press the new button. 5 seconds without one leave it as it is.",
-                i < B_COUNT ? BNAME[i] : "Fast forward (hold)", "%s", waiting == i ? ((wait_until - SDL_GetTicks()) / 1000 >= 4 ? "press now... 5" : (wait_until - SDL_GetTicks()) / 1000 >= 3 ? "press now... 4" : (wait_until - SDL_GetTicks()) / 1000 >= 2 ? "press now... 3" : (wait_until - SDL_GetTicks()) / 1000 >= 1 ? "press now... 2" : "press now... 1") : menu == M_KEYS ? SDL_GetScancodeName((SDL_Scancode)cfg.key[i]) : pad_name(cfg.pad[i]));
+                i < B_COUNT ? BNAME[i] : "Fast forward (hold)", "%s", waiting == i ? ((wait_until - ticks()) / 1000 >= 4 ? "press now... 5" : (wait_until - ticks()) / 1000 >= 3 ? "press now... 4" : (wait_until - ticks()) / 1000 >= 2 ? "press now... 3" : (wait_until - ticks()) / 1000 >= 1 ? "press now... 2" : "press now... 1") : menu == M_KEYS ? SDL_GetScancodeName((SDL_Scancode)cfg.key[i]) : pad_name(cfg.pad[i]));
         break;
     case M_ACCESS:
         add("Leaves out lightning and the blinking of bosses. It lowers flashing; it cannot promise that the game is safe for you.", "Reduced flashing", "%s", cfg.flash ? "On" : "Off"); break;
@@ -303,7 +305,7 @@ static void begin(int resume) {
     }
     if (!core_start(rom, sample)) { say("Not enough memory"); return; }
     running = 1; open_menu(M_NONE); int pad = 0; for (int i = 0; i < 8; i++) if (pads[i]) pad = 1;
-    say(pad ? "Menu and exit: press the right stick" : touch_on ? "Menu and exit: the = button" : "Menu and exit: Esc"); note_until = SDL_GetTicks() + 5000;
+    say(pad ? "Menu and exit: press the right stick" : touch_on ? "Menu and exit: the = button" : "Menu and exit: Esc"); note_until = ticks() + 5000;
     if (resume) { char p[1100]; state_path(p, sizeof p, 0); if (!core_load(p)) say("That place cannot be loaded; from the title"); }
 }
 static void find_dx(void) { if (rom_ok) { core_dx_own(rom); dx_ok = 1; } }
@@ -375,7 +377,7 @@ static void act(int a) {
             int k[KEYS], dead = cfg.dead; memcpy(k, menu == M_KEYS ? cfg.pad : cfg.key, sizeof k); defaults_controls(); memcpy(menu == M_KEYS ? cfg.pad : cfg.key, k, sizeof k); if (menu == M_KEYS) cfg.dead = dead;
             say(menu == M_KEYS ? "Keys as at first" : "Buttons as at first"); break;
         }
-        if (ok) { waiting = r; wait_until = SDL_GetTicks() + 5000; } break;
+        if (ok) { waiting = r; wait_until = ticks() + 5000; } break;
     case M_ACCESS: cfg.flash ^= 1; break;
     case M_TEST:
         if (r == 0) { static const int s[] = {50, 75, 100, 125, 150, 200}; int i = 0; while (i < 5 && s[i] < cfg.speed) i++; i += d; if (i < 0) i = ok ? 5 : 0; if (i > 5) i = ok ? 0 : 5; cfg.speed = s[i]; }
@@ -417,7 +419,7 @@ static void draw_menu(void) {
         if (touch_on && touch_shown) text(16, 187, C_DIM, menu == M_START || menu == M_WRONG ? "Tap a line" : "Tap a line: choose    Tap here: back");
         else text(16, 187, C_DIM, menu == M_START || menu == M_WRONG || (menu == M_BROWSE && !rom_ok && row == 1) ? "Up/Down move  A ok" : menu == M_BROWSE && !rom_ok ? "Up/Down move  A ok  B exit" : "Up/Down move  Left/Right set  A ok  B back");
     }
-    if (note[0] && SDL_GetTicks() < note_until) {
+    if (note[0] && ticks() < note_until) {
         int w = (int)strlen(note) * 6 + 12; box((MW - w) / 2, menu ? 172 : 4, w, 13, C_BAR); text((MW - w) / 2 + 6, menu ? 175 : 7, 0xFFFFFFFFu, note);
     }
 }
@@ -450,6 +452,18 @@ static int textures(void) {          /* also made again when the system took the
     touch_reset(); return tgame && tmenu;
 }
 static int test_w, test_h;            /* --window 2400x1080: a screen of that shape, for tests */
+/* On Windows SDL takes Direct3D 9 by itself, and on some PCs (Intel graphics) the window then stays black, though all is drawn; OpenGL stayed white there. So these are asked for by name first */
+static SDL_Renderer *renderer_open(void) {
+#ifdef _WIN32
+    static const char *want[] = {"direct3d11", "direct3d12"};
+    if (!SDL_getenv("SDL_RENDER_DRIVER")) for (int k = 0; k < COUNT(want); k++) for (int i = 0; i < SDL_GetNumRenderDrivers(); i++) {
+        SDL_RendererInfo f; if (SDL_GetRenderDriverInfo(i, &f) || strcmp(f.name, want[k])) continue;
+        SDL_Renderer *r = SDL_CreateRenderer(win, i, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC); if (r) return r;
+    }
+    if (!SDL_getenv("SDL_RENDER_DRIVER")) return SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
+#endif
+    return SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+}
 static int window_open(void) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
     SDL_Rect b = {0, 0, 1280, 800}; SDL_GetDisplayUsableBounds(0, &b);
@@ -457,7 +471,7 @@ static int window_open(void) {
     win = SDL_CreateWindow(GAME, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, test_w ? test_w : 160 * s, test_h ? test_h : 144 * s, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (cfg.full && !test_w ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     if (!win) return 0;
     SDL_SetWindowMinimumSize(win, 320, 288);
-    ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    ren = renderer_open();
     if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
     if (!ren) return 0;
     return textures();
@@ -477,7 +491,7 @@ static void show(void) {
     } else SDL_RenderClear(ren);
     if (running && !menu && buttons) touch_draw(ren, cfg.touch);
     w = full_w; h = full_h;
-    if (menu || (note[0] && SDL_GetTicks() < note_until)) {
+    if (menu || (note[0] && ticks() < note_until)) {
         draw_menu(); SDL_UpdateTexture(tmenu, NULL, sheet, MW * 4);
         int s = w / MW < h / MH ? w / MW : h / MH; SDL_Rect r;
         if (s < 1) { r.w = w; r.h = w * MH / MW; } else { r.w = MW * s; r.h = MH * s; }
@@ -533,7 +547,7 @@ static int menu_stick(void) {
 }
 /* On the Steam Deck's desktop Steam sends stick and buttons as keys too, while the controller is read as well: in the menu only the first of the two counts */
 static int moved_by(int source) {
-    static int by = -1; static Uint32 at; Uint32 t = SDL_GetTicks();
+    static int by = -1; static Uint32 at; Uint32 t = ticks();
     if (by >= 0 && by != source && t - at < 250) return 0;
     by = source; at = t; return 1;
 }
@@ -541,7 +555,7 @@ static void menu_repeat(void) {       /* pad and stick held in the menu */
     static const int code[4] = {SDL_CONTROLLER_BUTTON_DPAD_UP, SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_DPAD_LEFT, SDL_CONTROLLER_BUTTON_DPAD_RIGHT};
     int now = -1, stick = menu_stick(), slow; for (int i = 0; i < 4; i++) if (pad_on(code[i])) { now = i; break; }
     slow = now < 0; if (slow) now = stick;
-    Uint32 t = SDL_GetTicks();
+    Uint32 t = ticks();
     if (waiting >= 0 && SDL_TICKS_PASSED(t, wait_until)) { waiting = -1; say("Left as it was"); }
     if (bound) { stick_dir = now; repeat_act = -1; bound = now >= 0; return; }      /* the direction just chosen for a button does not move the line */
     if (now != stick_dir) { stick_dir = now; if (now >= 0 && menu && waiting < 0) { if (moved_by(1)) act(now); repeat_act = now; repeat_at = t + (slow ? 550 : 400); } }
@@ -753,14 +767,14 @@ int main(int argc, char **argv) {
     char p[1100]; path_of(p, sizeof p, "gamecontrollerdb.txt"); SDL_GameControllerAddMappingsFromFile(p);
     if (!window_open()) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, GAME, SDL_GetError(), NULL); return 1; }
     apply(); pads_scan(); SDL_ShowCursor(cfg.full ? SDL_DISABLE : SDL_ENABLE);
-    if ((v = opt(argc, argv, "--ui"))) ui = SDL_strdup(v);
+    if ((v = opt(argc, argv, "--ui"))) { ui = SDL_strdup(v); ui_on = 1; }
     state_path(p, sizeof p, 0); struct stat st; has_resume = !stat(p, &st);
     if (!bdir[0]) { char *b = SDL_GetBasePath(); snprintf(bdir, sizeof bdir, "%s", b ? b : "/"); SDL_free(b); }
     open_menu(rom_ok ? M_START : ANDROID_APP ? M_WRONG : M_BROWSE);
     double freq = (double)SDL_GetPerformanceFrequency(), next = 0; Uint32 kept = SDL_GetTicks(); int was_menu = 1;
     while (!quit) {
         SDL_Event e; while (SDL_PollEvent(&e)) event(&e);
-        menu_repeat(); ui_step();
+        ui_clock += 16; menu_repeat(); ui_step();
         SDL_ShowCursor(cfg.full && !menu ? SDL_DISABLE : SDL_ENABLE);
         double now = (double)SDL_GetPerformanceCounter() / freq; int drew = 0;
         if (running && !menu) {

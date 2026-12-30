@@ -7,6 +7,13 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
+                     Windows: the window stayed black on some PCs (0.4.7 and all
+                     before); the program now draws with Direct3D 11. Phones:
+                     SELECT and START are alike, with letters of one size; made for
+                     Android 14, since Google Play Protect stopped the older
+                     setting on a phone. Saves of the builds before work.
+  0.4.7   2026-12-30   Steam Deck / Linux 70850B04, Windows A2A8DDB3, Android
+                     4782B6D3.
                      The menu has the order and look of our other ReComps: volume
                      in the first list, Game options with speed and God mode, a
                      line Back everywhere, standard buttons for keys and
@@ -79,7 +86,8 @@ STEAM DECK / LINUX
 WINDOWS
   Unpack the zip, put the ROM (as it is or in a zip of its own) beside
   GargoylesQuest.exe and start it.
-  This version was made on Linux and HAS NOT BEEN RUN ON WINDOWS YET.
+  Made on Linux. Opened on one Windows 11 PC (it starts and shows its screens);
+  not yet played on Windows.
 
 ANDROID (6.0 or newer)
   1. Copy GargoylesQuest-Android.apk to the device and open it. Android asks once
@@ -88,7 +96,7 @@ ANDROID (6.0 or newer)
      zip.
   Controllers (Bluetooth or USB) work at once, in the game and in the menu; every
   button can be changed: Settings > Controls > Controller.
-  Buttons on the screen, lying or standing: cross, A, B, SEL, START, >> (fast
+  Buttons on the screen, lying or standing: cross, A, B, SELECT, START, >> (fast
   forward), = (settings). They go away while a controller is used. How clear and
   how large they are: Settings > Controls. In the menu, tap a line; for a volume
   or a size tap its left half for less, its right half for more. Back opens and
@@ -129,7 +137,7 @@ GOD MODE (for testing)
 
 KNOWN LIMITS
   - Played from start to end by a script, with God mode on. A person has played
-    parts of it on a Steam Deck and a phone. Not yet run on Windows.
+    parts of it on a Steam Deck and a phone; on Windows it was only opened.
   - DX's autosave is not in here; this program keeps your place itself.
   - Other versions of the ROM (Japan) are not supported.
 

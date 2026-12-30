@@ -18,4 +18,4 @@
     also two at once (run and jump)? With a controller: do they go away? Go to another app and come back; turn the screen off and on:
     is the game waiting in the menu, with picture and sound afterwards? Close the app and choose Continue.
 
-Not run on Windows yet: any word on that version helps.
+On Windows it was only opened once: any word on that version helps.
