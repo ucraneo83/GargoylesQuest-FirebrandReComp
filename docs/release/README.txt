@@ -7,9 +7,16 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     Firebrand's blue wings and the redrawn scenery are in the
-                     program now, no DX patch is needed. Stones falling out of a
-                     bridge keep their colour. Saves of the builds before work.
+                     Every background checked for colour seams. Towns and rooms:
+                     holes in roofs and floors, boulders, gravestones and the
+                     trees round the well have the colour of the ground they
+                     stand on. The caves have a dark brown floor, so that it can be
+                     told from the walls. A full disk cannot empty the settings any more.
+                     Saves of the builds before work.
+  0.4.2   2026-12-30   Steam Deck / Linux B098EE3C, Windows D7B0BA66, Android
+                     F9F6991C. Firebrand's blue wings and the redrawn scenery
+                     are in the program now, no DX patch is needed. Stones falling
+                     out of a bridge keep their colour.
   0.4.1   2026-12-29   Steam Deck / Linux 1858E6A1, Windows DD563AD6, Android
                      74DB7D90. Android: the ROM from a zip too; 0.4.0 could end
                      at its start on Android 14 and newer. Settings with

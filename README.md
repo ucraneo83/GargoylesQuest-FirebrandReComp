@@ -23,6 +23,8 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
     tests/check.sh build-rc/GargoylesQuest ROM
     python3 tests/compare_dx.py build-rc/GargoylesQuest ROM out/dx DX.ips   # every place beside the DX build
     python3 tests/compare_shades.py build-rc/GargoylesQuest ROM out/shades  # the original's shades beside our Game Boy core
+    python3 tests/seams.py build-rc/GargoylesQuest ROM DX.gbc out/seams     # every background drawn whole, with a list of colour seams
+    (in play/) python3 places.py PROGRAM ../out/seams ../out/places        # the recorded journey, with pictures of the towns' changed places
     python3 tests/lockstep.py build-rc/GargoylesQuest ROM 12000 1           # memory and picture after every frame beside the reference core
     python3 tests/god.py build-rc/GargoylesQuest ROM                        # God mode
     python3 tests/suspend.py build-rc/GargoylesQuest ROM                    # sleep and wake, as on the Steam Deck

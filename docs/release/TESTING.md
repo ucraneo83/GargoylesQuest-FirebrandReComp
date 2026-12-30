@@ -7,6 +7,7 @@
 5. **Colours**: the opening, the first stage, the map, the first town. Take a picture of anything in a wrong colour.
    Are his wings blue? Look at him standing,
    walking, flying, on a wall and shooting.
+   New in this version: look at the holes in roofs and floors of the towns, and at the boulders in the cave rooms.
 6. **Saving**: save in a place, play on, load it. Quit in the middle of a stage and choose Continue.
 7. **Sleep**: put the Deck to sleep during play and wake it.
 8. **God mode** (Settings > Testing) for quick runs: get hit, fall into a pit. He should lose nothing and stand on safe ground again.

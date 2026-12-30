@@ -196,6 +196,23 @@ static uint32_t lighter(uint32_t c, int step) {
 }
 static int fade(uint8_t p) { return p == 0x18 || p == 0x08 ? 1 : p == 0x04 ? 2 : p == 0x00 ? 3 : 0; }
 
+/* Towns and their rooms: one tile stands on two grounds, or shows the ground round a thing. Which class a dot takes, or -1.
+ * The dots of a thing, row by row from..to (16 by 16); what is outside belongs to the ground. */
+static const uint8_t BOULDER[16][2] = {{4,10},{3,11},{1,14},{1,16},{2,16},{2,16},{1,16},{1,16},{1,16},{1,16},{1,16},{1,14},{1,14},{2,13},{3,11},{4,7}};
+static const uint8_t GRAVE[16][2] = {{0,0},{3,9},{1,10},{3,10},{2,10},{1,11},{1,12},{1,15},{0,16},{0,16},{0,16},{0,16},{0,16},{0,16},{0,13},{0,0}};
+#define CAVE_FLOOR 8                                       /* the caves (scenes 3C, 3D): a darker floor than the walls, chosen by the maintainer */
+static const uint32_t CAVE[4] = {0x994E00, 0x561D00, 0x2B0E00, 0x000000};
+static int town_ground(int slot, int shade, int x, int y) {
+    uint32_t a = S.tile[slot] - 1; int px = cam_x + x, py = cam_y + y;
+    if (in(a, 0x198C0, 0x40)) return (px >> 4 & 127) >= 90 ? 4 : 5;      /* broken places: in the roofs of the towns, and in the floors of the rooms, which lie to the left on the map */
+    if (in(a, 0x19D80, 0x40)) { int c = px >> 4 & 127, l = py >> 4 & 127; return !shade && c >= 96 && c < 100 && (l == 4 || l == 5) ? 5 : -1; }      /* the trees round the well stand on paving */
+    if (in(a, 0x19E00, 0xC0) || in(a, 0x19FC0, 0x40)) return CAVE_FLOOR;       /* floor, its shadow and its edge; the hatch */
+    int boulder = in(a, 0x19B40, 0x40), grave = in(a, 0x19D40, 0x40);
+    if (!boulder && !grave) return -1;
+    const uint8_t *m = (boulder ? BOULDER : GRAVE)[py & 15];
+    return (px & 15) >= m[0] && (px & 15) < m[1] ? -1 : boulder ? CAVE_FLOOR : 1;
+}
+
 uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int window, int x, int y) {
     (void)ctx;
     int set = GQ_SCENE_SET[S.scene & 0xFF], cls = bgc[slot] & 7, step;
@@ -203,7 +220,8 @@ uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int win
     step = fade(bgp);
     if (window && slot >= 256) cls = 0;                             /* blank spaces of the window */
     int shade = (step ? 0x6C : bgp) >> (raw * 2) & 3;
-    const uint32_t *p = GQ_BG_SETS[set][cls];
+    if (!window && (set == GQ_SET_TOWN || set == GQ_SET_ROOM || set == GQ_SET_DEN)) { int g = town_ground(slot, shade, x, y); if (g >= 0) cls = g; }
+    const uint32_t *p = cls == CAVE_FLOOR ? CAVE : GQ_BG_SETS[set][cls];
     if (bgp == 0x93 && set == GQ_SET_TITLE) p = GQ_FLASH[cls];
     if (cls == 3 && (S.scene == 0x0F || S.scene == 0x10)) p = GQ_LAVA;
     if (cls == 1 && shade == 0 && (S.scene == 8 || S.scene == 9)) return lighter(GQ_BG_SETS[set][0][0], step);      /* over the sinking sand: as the cave around it, in a fade too */
