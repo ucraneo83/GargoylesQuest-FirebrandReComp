@@ -1,5 +1,6 @@
 #include "core.h"
 #include "color_layer.h"
+#include "dx_delta.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,6 +48,13 @@ int core_dx(const char *path, const uint8_t *rom) {
     while (k < sizeof known / sizeof *known && known[k] != crc) k++;
     if (k == sizeof known / sizeof *known) return 2;
     memcpy(image, out, sizeof image); gq_dx_set(image); return 0;
+}
+/* the DX pictures without a file: made in memory from the player's ROM and the list of differences */
+void core_dx_own(const uint8_t *rom) {
+    static uint8_t image[GQ_DX_SIZE]; const uint8_t *q = GQ_DELTA_DATA; memcpy(image, rom, ROM_SIZE);
+    for (size_t i = 0; i < sizeof GQ_DELTA / sizeof *GQ_DELTA; q += GQ_DELTA[i].n, i++)
+        for (int k = 0; k < GQ_DELTA[i].n; k++) image[GQ_DELTA[i].at + k] = GQ_DELTA[i].tile == 0xFFFF ? q[k] : q[k] ^ rom[GQ_DELTA[i].tile * 16 + k];
+    gq_dx_set(image);
 }
 int core_start(const uint8_t *rom, void (*sample)(GBContext *, int16_t, int16_t)) {
     if (rom != romcopy) memcpy(romcopy, rom, ROM_SIZE);

@@ -222,6 +222,8 @@ uint32_t gq_color_obj(GBContext *ctx, int slot, uint8_t raw, uint8_t obp0, uint8
     cls &= 7;
     uint8_t obp = cls == 6 ? obp1 : obp0; int step = fade(obp);
     int shade = 4 - raw;                                            /* 1 black, 2 dark, 3 light */
+    if (S.tile[slot] > 0x1d000 && S.tile[slot] <= 0x1d020 && obp == 0x1C && GQ_SCENE_SET[S.scene & 0xFF] != GQ_SET_TITLE)
+        return raw == 1 ? 0xFF000000u : raw == 2 ? 0xFF666666u : 0xFFADADADu;      /* a stone that falls out of a bridge keeps the greys it had in the bridge */
     if (cls == 6 && (obp == 0xBC || obp == 0xFC)) shade = obp >> (raw * 2) & 3;
     if (shade == 0) return 0xFFFFFFFFu;
     if (cls == 7 && !(S.scene >= 0x24 && S.scene < 0x60)) return gq_wing_color(raw, obp0);

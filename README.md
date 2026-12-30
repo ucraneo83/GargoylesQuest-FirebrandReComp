@@ -11,8 +11,8 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
   player's ROM while it runs, so nothing derived from the game is shipped and nothing is compiled on the player's machine.
 - `color/`: every byte the game copies is followed from the ROM to video memory, so each tile is known by its ROM address; tables from
   Gargoyle's Quest DX (`tools/gen_color_data.py`) give its palette.
-- The redrawn tiles of DX (blue wings, scenery) are changed versions of the game's own and are not in here. The program applies the
-  player's copy of the public DX patch to the ROM in memory and takes them from the result (`core_dx`, `gq_dx_set`).
+- The redrawn tiles of DX (blue wings, scenery) are made in memory from the player's ROM: `color/dx_delta.h` (by `tools/gen_dx_delta.py`)
+  keeps for each only the number of the nearest ROM tile and the dots that change. `tests/dx_own.py` compares them with the DX patch.
 - `host/`: window, sound, controllers, buttons on the screen, menu, save states, reduced flashing, God mode for testing.
 
 ## Build and test (WSL)

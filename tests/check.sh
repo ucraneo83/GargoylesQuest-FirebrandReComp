@@ -13,7 +13,8 @@ if [ $# -ge 5 ]; then
   D=$(realpath "$3"); C=$(realpath "$4"); O=$(realpath "$5"); S="BOOT\nWARP 0 0 0\nRUN 200\nHASH\n"
   dx(){ printf "$S" | "$P" --script - --rom "$R" --data-dir "$T" --dx "$1" 2>"$T/err" | grep hash; }
   h=$(dx "$D"); ok "the patch and the finished DX file give the same picture" "$h" "$(dx "$C")"
-  [ "$h" != "$(run "$S" | grep hash)" ]; ok "and it is not the picture without them" $? 0
+  ok "and the built-in pictures too" "$h" "$(run "$S" | grep hash)"
+  [ "$h" != "$(printf "$S" | "$P" --script - --rom "$R" --data-dir "$T" --no-dx 2>/dev/null | grep hash)" ]; ok "and it is not the picture without them" $? 0
   head -c 9000 "$D" >"$T/cut.ips"; dx "$T/cut.ips" >/dev/null; ok "a cut patch is refused" "$(cat "$T/err")" "not the DX patch"
   cp "$D" "$T/bad.ips"; printf 'X' | dd of="$T/bad.ips" bs=1 seek=9000 conv=notrunc 2>/dev/null; dx "$T/bad.ips" >/dev/null; ok "a damaged patch is refused" "$(cat "$T/err")" "not the DX patch"
   dx "$R" >/dev/null; ok "the ROM is not taken for the patch" "$(cat "$T/err")" "not the DX patch"

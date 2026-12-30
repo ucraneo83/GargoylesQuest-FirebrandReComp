@@ -7,9 +7,13 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     Android: takes the ROM from a zip too. 0.4.0 could end at its start on Android 14 and
-                     newer. Controllers without stick buttons open the settings
-                     with Back + Start. Saves of the builds before still work.
+                     Firebrand's blue wings and the redrawn scenery are in the
+                     program now, no DX patch is needed. Stones falling out of a
+                     bridge keep their colour. Saves of the builds before work.
+  0.4.1   2026-12-29   Steam Deck / Linux 1858E6A1, Windows DD563AD6, Android
+                     74DB7D90. Android: the ROM from a zip too; 0.4.0 could end
+                     at its start on Android 14 and newer. Settings with
+                     Back + Start.
   0.4.0   2026-12-29   Steam Deck / Linux 30FE984D, Windows 6FD94EBC, Android
                      A312D775. First Android version, with buttons on the screen.
                      With the DX pictures the game runs exactly as without them.
@@ -26,14 +30,6 @@ BUILDS (newest first)
 THE ROM
   Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 0030E61F.
   The DX version (.gbc) is not the right file: the program makes the colours.
-
-BLUE WINGS AND REDRAWN SCENERY (optional)
-  Put the patch of Gargoyle's Quest DX, gargoyles-quest-dx.ips (build 25 or
-  24), beside your ROM; do not apply it. It is on
-  https://github.com/ucraneo83/Gargoyles-Quest-DX/releases
-  A finished DX file (.gbc) of these builds beside the ROM works too. The start
-  screen says "DX pictures: yes" when it was found. Without it the game has the
-  DX colours but the original's drawings. Settings > Picture turns it off.
 
 STEAM DECK / LINUX
   1. In Desktop Mode, unpack GargoylesQuest-SteamDeck.tar.gz into your home folder.
@@ -52,8 +48,7 @@ ANDROID (6.0 or newer)
   1. Copy GargoylesQuest-Android.apk to the device and open it. Android asks once
      whether files from that app (browser, file manager) may be installed.
   2. Start the game, tap "Choose the ROM" and pick your ROM, as it is or in a
-     zip. The DX patch can be picked with it, lie in the same zip, or be added
-     later under "Choose another file".
+     zip.
   Controllers (Bluetooth or USB) work at once, in the game and in the menu; every
   button can be changed: Settings > Controls > Controller.
   Buttons on the screen, lying or standing: cross, A, B, SEL, START, >> (fast
@@ -98,7 +93,6 @@ KNOWN LIMITS
   - Played from start to end by a script, with God mode on. Not yet played by a
     person, and not yet run on a real Steam Deck, on Windows or on Android.
   - DX's autosave is not in here; this program keeps your place itself.
-  - DX patches of other builds than 24 and 25 are not accepted.
   - Other versions of the ROM (Japan) are not supported.
 
 CREDITS

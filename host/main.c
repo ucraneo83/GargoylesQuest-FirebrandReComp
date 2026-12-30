@@ -193,7 +193,7 @@ static void list_dir(void) {
         size_t l = strlen(e->d_name);
         if (l >= sizeof d[0].label) continue;
         if (S_ISDIR(s.st_mode) && dn < COUNT(d)) snprintf(d[dn++].label, sizeof d[0].label, "%s", e->d_name);
-        else if (fn < COUNT(f) && ((l > 3 && !SDL_strcasecmp(e->d_name + l - 3, ".gb")) || (l > 4 && (!SDL_strcasecmp(e->d_name + l - 4, ".gbc") || !SDL_strcasecmp(e->d_name + l - 4, ".ips"))))) {
+        else if (fn < COUNT(f) && ((l > 3 && !SDL_strcasecmp(e->d_name + l - 3, ".gb")) || (l > 4 && !SDL_strcasecmp(e->d_name + l - 4, ".gbc")))) {
             snprintf(f[fn].label, sizeof f[0].label, "%s", e->d_name); snprintf(f[fn++].value, sizeof f[0].value, "%ld KB", (long)s.st_size / 1024);
         }
     }
@@ -224,7 +224,7 @@ static void build(void) {
         add("Sharp: every dot the same size. Full height: as large as the screen allows.", "Size", "%s", cfg.size ? "Full height" : "Sharp");
         add("Also with F11.", "Full screen", "%s", cfg.full ? "On" : "Off");
         add("Off: at most ten sprites on a line, as on the Game Boy, so some blink. On: all are drawn.", "Remove sprite limit", "%s", cfg.limit ? "On" : "Off");
-        add("Firebrand's blue wings and the scenery as redrawn in DX. For this, put the DX patch (gargoyles-quest-dx.ips) beside your ROM.", "DX pictures", "%s", !dx_ok ? "DX patch not found" : cfg.redraw ? "On" : "Off"); break;
+        add("Firebrand's blue wings and the scenery as redrawn in our Gargoyle's Quest DX. Off: the original's drawings.", "DX pictures", "%s", cfg.redraw ? "On" : "Off"); break;
     case M_SOUND: add("Left and right change it.", "Volume", "%d%%", cfg.volume); break;
     case M_CONTROLS:
         add("Keys for the game.", "Keyboard", ">"); add("Buttons for the game. The left stick always moves too.", "Controller", ">");
@@ -250,10 +250,10 @@ static void build(void) {
     case M_START:
         if (has_resume) { state_when(w, sizeof w, 0); add("Go on exactly where you left the game.", "Continue", "%s", w); }
         add(has_resume ? "The game from its title screen. The place of Continue is then kept under Settings, Save states, last row." : "The game from its title screen. There you can also type a password.", "Start from the title", NULL);
-        add("Another ROM, or the DX patch (gargoyles-quest-dx.ips) for Firebrand's blue wings.", "Choose another file", dx_ok ? "DX pictures: yes" : "DX pictures: no"); add("", "Quit", NULL); break;
+        add("Another copy of the ROM.", "Choose another file", NULL); add("", "Quit", NULL); break;
     case M_WRONG:
         add(wrong_file ? "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F. The DX version (.gbc) is not it: the colours are made by this program."
-            : "Your own copy of Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip. None comes with this program. The DX patch can be chosen with it or later.", wrong_file ? "Choose another file" : "Choose the ROM", NULL);
+            : "Your own copy of Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip. None comes with this program.", wrong_file ? "Choose another file" : "Choose the ROM", NULL);
         add("", "Quit", NULL); break;
     }
 }
@@ -292,33 +292,10 @@ static void begin(int resume) {
     running = 1; open_menu(M_NONE);
     if (resume) { char p[1100]; state_path(p, sizeof p, 0); if (!core_load(p)) say("That place cannot be loaded; from the title"); }
 }
-/* the DX patch or a DX file in a folder */
-static void find_dx_in(const char *folder) {
-    DIR *o = dx_ok ? NULL : opendir(folder); struct dirent *e;
-    while (o && !dx_ok && (e = readdir(o))) {
-        size_t l = strlen(e->d_name); char p[1400];
-        if (l < 5 || (SDL_strcasecmp(e->d_name + l - 4, ".ips") && SDL_strcasecmp(e->d_name + l - 4, ".gbc"))) continue;
-        snprintf(p, sizeof p, "%s%s", folder, e->d_name);
-        struct stat s; if (stat(p, &s) || s.st_size > 262144 || (e->d_name[l - 1] != 's' && e->d_name[l - 1] != 'S' && s.st_size != 262144)) continue;      /* not every file of a big collection is read */
-        if (!core_dx(p, rom)) dx_ok = 1;
-    }
-    if (o) closedir(o);
-}
-static void find_dx(void) {
-    if (!rom_ok) return;
-    char d[1024]; snprintf(d, sizeof d, "%s", cfg.rom); size_t n = strlen(d); while (n && d[n - 1] != '/' && d[n - 1] != '\\') d[--n] = 0;
-    find_dx_in(n ? d : "./"); find_dx_in(dir); char *b = SDL_GetBasePath(); if (b) { find_dx_in(b); SDL_free(b); }
-}
+static void find_dx(void) { if (rom_ok) { core_dx_own(rom); dx_ok = 1; } }
 static void try_rom(const char *p) {
     size_t l = strlen(p);
-    if (rom_ok && l > 4 && (!SDL_strcasecmp(p + l - 4, ".ips") || !SDL_strcasecmp(p + l - 4, ".gbc"))) {      /* the DX patch, chosen by hand */
-        if (core_dx(p, rom)) say("Not a DX patch this version knows (24, 25)"); else { dx_ok = 1;
-#ifdef __ANDROID__
-            char k[1100]; path_of(k, sizeof k, p[l - 1] == 's' ? "dx.ips" : "dx.gbc"); rename(p, k);
-#endif
-            gq_color_refresh(); say("DX pictures added"); open_menu(M_START); }
-        return;
-    }
+    if (l > 4 && !SDL_strcasecmp(p + l - 4, ".ips")) { say("Not needed: the DX pictures are in the program"); return; }
     int r = core_check_rom(p, rom);
     if (r) { if (r == 1) say("The file cannot be read"); rom_ok = 0; wrong_file = 1; open_menu(M_WRONG); return; }
     rom_ok = 1; snprintf(cfg.rom, sizeof cfg.rom, "%s", p);
@@ -694,7 +671,7 @@ int main(int argc, char **argv) {
     find_dirs(opt(argc, argv, "--data-dir")); if (!script) cfg_load();
     if ((v = opt(argc, argv, "--rom"))) { rom_ok = core_check_rom(v, rom) == 0; if (rom_ok) snprintf(cfg.rom, sizeof cfg.rom, "%s", v); }
     else find_rom();
-    if ((v = opt(argc, argv, "--dx"))) { dx_ok = core_dx(v, rom) == 0; if (!dx_ok) fprintf(stderr, "not the DX patch\n"); } else if (!script) find_dx();
+    if ((v = opt(argc, argv, "--dx"))) { dx_ok = core_dx(v, rom) == 0; if (!dx_ok) fprintf(stderr, "not the DX patch\n"); } else if (!flag(argc, argv, "--no-dx")) find_dx();
     if (w && (wav = fopen(w, "wb"))) { static const char z[44]; fwrite(z, 1, 44, wav); }
     if (script) {
         if (!rom_ok) { fprintf(stderr, "needs --rom\n"); return 2; }
