@@ -19,6 +19,7 @@ def run(s, *o):
 t0 = time.time(); o = run("".join(S), "--god", "--reduced-flashing"); M = [x.split()[0] for x in o if re.match("[0-9A-F]{8} [0-9A-F]{8} ", x)]; H = [x for x in o if x.startswith("hash")]
 assert len(M) == len(ref) and len(H) == len(keep), (len(M), len(ref), len(H), len(keep)); d = [i for i in range(len(M)) if int(M[i], 16) != ref[i][0]]
 print("program", round(time.time() - t0), "s; work RAM different after", len(d), "of", len(M), "presses", [ref[i][1:] for i in d[:5]], flush=True); bad += d
+if os.environ.get("QUICK"): sys.exit(bool(bad))      # only the memory check, about 9 minutes
 run("LOG %s/log0\n" % OUT + "".join(PL), "--god"); print("again without the option, for its flashes", flush=True)
 # the same places in a new run, one program each time (nothing left over from before)
 w = 0
