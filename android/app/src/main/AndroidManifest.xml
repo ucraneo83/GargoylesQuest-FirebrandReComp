@@ -6,6 +6,9 @@
     <!-- no permissions: files come from Android's own chooser. No backup: it would carry the player's ROM away. -->
     <application android:label="Gargoyle's Quest" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:hardwareAccelerated="true" android:isGame="true">
+        <!-- read by SDL before the program starts: the motion sensor is no joystick; controllers come through Android itself -->
+        <meta-data android:name="SDL_ENV.SDL_ACCELEROMETER_AS_JOYSTICK" android:value="0" />
+        <meta-data android:name="SDL_ENV.SDL_JOYSTICK_HIDAPI" android:value="0" />
         <activity android:name=".MainActivity" android:alwaysRetainTaskState="true" android:launchMode="singleTask"
             android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
             android:screenOrientation="fullUser" android:exported="true">

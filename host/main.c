@@ -688,7 +688,7 @@ int main(int argc, char **argv) {
     SDL_SetMainReady();
     if ((v = opt(argc, argv, "--window"))) sscanf(v, "%dx%d", &test_w, &test_h);
     if (flag(argc, argv, "--touch")) { touch_on = 1; SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "1"); }      /* the buttons of the screen with the mouse, to try them on a computer */
-    if (ANDROID_APP) SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");      /* controllers come through Android itself; SDL's own USB way asks for permissions */
+    if (ANDROID_APP) { SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0"); SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0"); }      /* controllers come through Android itself; SDL's own USB way asks for permissions */
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0"); SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1"); SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
     if (SDL_Init(script ? 0 : SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, GAME, SDL_GetError(), NULL); return 1; }
     find_dirs(opt(argc, argv, "--data-dir")); if (!script) cfg_load();
