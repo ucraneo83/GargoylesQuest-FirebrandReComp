@@ -906,6 +906,7 @@ void gb_write8(GBContext* ctx, uint16_t addr, uint8_t value) {
         if (addr == 0xFF46) {
              /* OAM DMA: Start transfer (takes 160 M-cycles = 640 T-cycles) */
              /* Prevent DMA from invalid regions if needed, but hardware allows it (reads FF/garbage) */
+             gq_on_dma(ctx);   /* GQ */
              ctx->dma.source_high = value;
              ctx->dma.progress = 0;
              ctx->dma.cycles_remaining = 640;

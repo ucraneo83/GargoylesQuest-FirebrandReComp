@@ -45,7 +45,7 @@ static void defaults_controls(void) {
 }
 static void defaults(void) {
     char rom[1024]; memcpy(rom, cfg.rom, sizeof rom); memset(&cfg, 0, sizeof cfg); memcpy(cfg.rom, rom, sizeof rom);
-    cfg.volume = 80; cfg.speed = 100; cfg.vsync = 1; cfg.redraw = 1; defaults_controls();
+    cfg.volume = 80; cfg.speed = 100; cfg.vsync = 1; cfg.redraw = 1; cfg.full = 1; defaults_controls();
 }
 static char dir[1024];                     /* where settings and saves are */
 static void path_of(char *out, size_t n, const char *name) { snprintf(out, n, "%s%s", dir, name); }
@@ -148,11 +148,11 @@ static void para(int x, int y, int cols, uint32_t c, const char *s) {
 enum { M_NONE, M_MAIN, M_PICTURE, M_SOUND, M_CONTROLS, M_KEYS, M_PAD, M_ACCESS, M_STATES, M_START, M_BROWSE, M_WRONG, M_TEST };
 enum { A_UP, A_DOWN, A_LEFT, A_RIGHT, A_OK, A_BACK };
 static int menu, row, top, confirm_row = -1, waiting = -1, running, quit, rom_ok, has_resume;
-static char note[80]; static Uint32 note_until;
+static char note[80]; static Uint32 note_until, wait_until;
 static uint8_t rom[ROM_SIZE];
-typedef struct { char label[60], value[40]; const char *help; } Row;
-static Row R[600]; static int rn;
-static char bdir[900]; static int bkind[600];   /* 0 folder, 1 file */
+typedef struct { char label[256], value[40]; const char *help; } Row;
+static Row R[2600]; static int rn;
+static char bdir[900]; static int bkind[2600];   /* 0 folder, 1 file */
 static void say(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(note, sizeof note, f, a); va_end(a); note_until = SDL_GetTicks() + 2500; }
 static void add(const char *help, const char *label, const char *f, ...) {
     if (rn >= COUNT(R)) return;
@@ -168,7 +168,7 @@ static const char *pad_name(int p) {
     if (p >= 0 && p < COUNT(bt)) return bt[p];
     snprintf(b, sizeof b, "Button %d", p); return b;
 }
-static void state_path(char *p, size_t n, int slot) { char f[32]; if (slot) snprintf(f, sizeof f, "slot%d.state", slot); else snprintf(f, sizeof f, "resume.state"); path_of(p, n, f); }
+static void state_path(char *p, size_t n, int slot) { char f[32]; if (slot > 0) snprintf(f, sizeof f, "slot%d.state", slot); else snprintf(f, sizeof f, slot ? "before.state" : "resume.state"); path_of(p, n, f); }   /* -1: the place before the last start */
 static void state_when(char *out, size_t n, int slot) {
     char p[1100]; struct stat s; state_path(p, sizeof p, slot);
     if (stat(p, &s)) { snprintf(out, n, "empty"); return; }
@@ -176,7 +176,7 @@ static void state_when(char *out, size_t n, int slot) {
 }
 static int cmp_row(const void *a, const void *b) { return SDL_strcasecmp(((const Row *)a)->label, ((const Row *)b)->label); }
 static void list_dir(void) {
-    static Row d[300], f[300]; int dn = 0, fn = 0;
+    static Row d[1500], f[1000]; int dn = 0, fn = 0;
     DIR *o = opendir(bdir[0] ? bdir : "/"); struct dirent *e;
     while (o && (e = readdir(o))) {
         if (e->d_name[0] == '.') continue;
@@ -209,7 +209,7 @@ static void build(void) {
         add("Reduced flashing and game speed.", "Accessibility", ">");
         add("Four places to save anywhere in the game.", "Save states", ">");
         add("God mode, for trying things out.", "Testing", cfg.god ? "God mode on" : ">");
-        add("Back to the title. What was not saved is lost.", "Reset the game", confirm_row == 7 ? "press again" : NULL);
+        add("Back to the title. Where you were is kept: Save states, last row.", "Reset the game", confirm_row == 7 ? "press again" : NULL);
         add("Your place is kept: you can go on from here next time.", "Quit", NULL); break;
     case M_PICTURE:
         add("DX colours: the palettes of our Gargoyle's Quest DX. The others show the original's four shades.", "Colours", "%s", col[cfg.color]);
@@ -224,8 +224,8 @@ static void build(void) {
         add("Keys, buttons and dead zone as at first.", "Restore defaults", NULL); break;
     case M_KEYS: case M_PAD:
         for (int i = 0; i < KEYS; i++)
-            add(menu == M_KEYS ? "Choose it, then press the new key. Esc leaves it as it is." : "Choose it, then press the new button. Esc leaves it as it is.",
-                i < B_COUNT ? BNAME[i] : "Fast forward (hold)", "%s", waiting == i ? "press now..." : menu == M_KEYS ? SDL_GetScancodeName((SDL_Scancode)cfg.key[i]) : pad_name(cfg.pad[i]));
+            add(menu == M_KEYS ? "Choose it, then press the new key. Esc or 5 seconds without a key leave it as it is." : "Choose it, then press the new button. 5 seconds without one leave it as it is.",
+                i < B_COUNT ? BNAME[i] : "Fast forward (hold)", "%s", waiting == i ? ((wait_until - SDL_GetTicks()) / 1000 >= 4 ? "press now... 5" : (wait_until - SDL_GetTicks()) / 1000 >= 3 ? "press now... 4" : (wait_until - SDL_GetTicks()) / 1000 >= 2 ? "press now... 3" : (wait_until - SDL_GetTicks()) / 1000 >= 1 ? "press now... 2" : "press now... 1") : menu == M_KEYS ? SDL_GetScancodeName((SDL_Scancode)cfg.key[i]) : pad_name(cfg.pad[i]));
         break;
     case M_ACCESS:
         add("Slows a picture that flickers between light and dark. It lowers flashing; it cannot promise that the game is safe for you.", "Reduced flashing", "%s", cfg.flash ? "On" : "Off");
@@ -235,10 +235,11 @@ static void build(void) {
     case M_STATES:
         for (int i = 1; i <= 4; i++) { char l[24]; state_when(w, sizeof w, i); snprintf(l, sizeof l, "Save in place %d", i); add("Replaces what is there. F5 saves in place 1.", l, "%s", confirm_row == i - 1 ? "press again" : w); }
         for (int i = 1; i <= 4; i++) { char l[24]; state_when(w, sizeof w, i); snprintf(l, sizeof l, "Load place %d", i); add("Goes back to that moment. F8 loads place 1.", l, "%s", w); }
+        state_when(w, sizeof w, -1); add("The place of Continue before the game was last started from the title or reset.", "Load the place before the last start", "%s", w);
         break;
     case M_START:
         if (has_resume) { state_when(w, sizeof w, 0); add("Go on exactly where you left the game.", "Continue", "%s", w); }
-        add("The game from its title screen. There you can also type a password.", "Start from the title", NULL);
+        add(has_resume ? "The game from its title screen. The place of Continue is then kept under Settings, Save states, last row." : "The game from its title screen. There you can also type a password.", "Start from the title", NULL);
         add("Another ROM, or the DX patch (gargoyles-quest-dx.ips) for Firebrand's blue wings.", "Choose another file", dx_ok ? "DX pictures: yes" : "DX pictures: no"); add("", "Quit", NULL); break;
     case M_WRONG:
         add("Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F. The DX version (.gbc) is not it: the colours are made by this program.", "Choose another file", NULL);
@@ -259,6 +260,9 @@ static void fullscreen(int on) { cfg.full = on; if (win) SDL_SetWindowFullscreen
 static void apply(void) { gq_color_on = cfg.color == 0; gq_no_sprite_limit = cfg.limit; if (gq_god != cfg.god) { gq_god = cfg.god; core_god_clear(); } if (gq_dx_on != cfg.redraw) { gq_dx_on = cfg.redraw; gq_color_refresh(); } }
 static void keep_place(void) { char p[1100]; if (!running) return; state_path(p, sizeof p, 0); if (core_save(p)) has_resume = 1; }
 static void begin(int resume) {
+    if (!resume && has_resume) {         /* a new start does not wipe the place that was there */
+        char a[1100], b[1100]; state_path(a, sizeof a, 0); state_path(b, sizeof b, -1); remove(b); if (!rename(a, b)) has_resume = 0;
+    }
     if (!core_start(rom, sample)) { say("Not enough memory"); return; }
     flash_reset(); running = 1; open_menu(M_NONE);
     if (resume) { char p[1100]; state_path(p, sizeof p, 0); if (!core_load(p)) say("That place cannot be loaded; from the title"); }
@@ -269,7 +273,9 @@ static void find_dx_in(const char *folder) {
     while (o && !dx_ok && (e = readdir(o))) {
         size_t l = strlen(e->d_name); char p[1400];
         if (l < 5 || (SDL_strcasecmp(e->d_name + l - 4, ".ips") && SDL_strcasecmp(e->d_name + l - 4, ".gbc"))) continue;
-        snprintf(p, sizeof p, "%s%s", folder, e->d_name); if (!core_dx(p, rom)) dx_ok = 1;
+        snprintf(p, sizeof p, "%s%s", folder, e->d_name);
+        struct stat s; if (stat(p, &s) || s.st_size > 262144 || (e->d_name[l - 1] != 's' && e->d_name[l - 1] != 'S' && s.st_size != 262144)) continue;      /* not every file of a big collection is read */
+        if (!core_dx(p, rom)) dx_ok = 1;
     }
     if (o) closedir(o);
 }
@@ -281,7 +287,7 @@ static void find_dx(void) {
 static void try_rom(const char *p) {
     size_t l = strlen(p);
     if (rom_ok && l > 4 && (!SDL_strcasecmp(p + l - 4, ".ips") || !SDL_strcasecmp(p + l - 4, ".gbc"))) {      /* the DX patch, chosen by hand */
-        if (core_dx(p, rom)) say("Not the DX patch of build 24"); else { dx_ok = 1; gq_color_refresh(); say("DX pictures added"); open_menu(M_START); }
+        if (core_dx(p, rom)) say("Not a DX patch this version knows (24, 25)"); else { dx_ok = 1; gq_color_refresh(); say("DX pictures added"); open_menu(M_START); }
         return;
     }
     int r = core_check_rom(p, rom);
@@ -289,7 +295,7 @@ static void try_rom(const char *p) {
     rom_ok = 1; snprintf(cfg.rom, sizeof cfg.rom, "%s", p); cfg_save(); find_dx(); open_menu(M_START);
 }
 static void save_slot(int s) { char p[1100]; state_path(p, sizeof p, s); say(core_save(p) ? "Saved in place %d" : "Could not save in place %d", s); }
-static void load_slot(int s) { char p[1100]; state_path(p, sizeof p, s); if (core_load(p)) { flash_reset(); say("Place %d loaded", s); open_menu(M_NONE); } else say("Place %d is empty or from another version", s); }
+static void load_slot(int s) { char p[1100]; state_path(p, sizeof p, s); if (core_load(p)) { flash_reset(); if (s > 0) say("Place %d loaded", s); else say("Loaded"); open_menu(M_NONE); } else if (s > 0) say("Place %d is empty or from another version", s); else say("Empty or from another version"); }
 static void browse_to(int up) {
     size_t n = strlen(bdir);
     if (up) {
@@ -338,7 +344,7 @@ static void act(int a) {
         else if (r == 3) { if (ok) { defaults_controls(); say("Controls as at first"); } }
         else { open_menu(r ? M_PAD : M_KEYS); return; }
         break;
-    case M_KEYS: case M_PAD: if (ok) waiting = r; break;
+    case M_KEYS: case M_PAD: if (ok) { waiting = r; wait_until = SDL_GetTicks() + 5000; } break;
     case M_ACCESS:
         if (r == 0) { cfg.flash ^= 1; flash_reset(); }
         else { static const int s[] = {50, 75, 100, 125, 150, 200}; int i = 0; while (i < 5 && s[i] < cfg.speed) i++; i += d; if (i < 0) i = ok ? 5 : 0; if (i > 5) i = ok ? 0 : 5; cfg.speed = s[i]; }
@@ -347,7 +353,7 @@ static void act(int a) {
     case M_STATES:
         if (!ok) return;
         if (r < 4) { char w[24]; state_when(w, sizeof w, r + 1); if (strcmp(w, "empty") && confirm_row != r) confirm_row = r; else { save_slot(r + 1); confirm_row = -1; } }
-        else load_slot(r - 3);
+        else load_slot(r < 8 ? r - 3 : -1);
         break;
     }
     apply(); cfg_save(); if (menu) build();
@@ -378,13 +384,18 @@ static void draw_menu(void) {
 
 /* ------------------------------------------------------------------ window */
 static SDL_Renderer *ren; static SDL_Texture *tgame, *tbig, *tmenu;
-static uint32_t pic[160 * 144];
+static uint32_t pic[160 * 144]; static FILE *flog;
 static void take_picture(void) {
     static const uint32_t mono[2][4] = {{0xFFFFFFFFu, 0xFFAAAAAAu, 0xFF555555u, 0xFF000000u}, {0xFFE0F0C0u, 0xFF98B868u, 0xFF486838u, 0xFF102018u}};
     static uint32_t raw[160 * 144]; const GBPPU *p = gb->ppu;
     if (cfg.color == 0) memcpy(raw, p->rgb_framebuffer, sizeof raw);
     else for (int i = 0; i < 160 * 144; i++) raw[i] = mono[cfg.color - 1][p->framebuffer[i] & 3];
-    flash_apply(raw, pic, cfg.flash);
+    int held = flash_apply(raw, pic, cfg.flash);
+    if (flog) {                 /* for tests: mean brightness of 90 squares, as made and as shown, and whether the filter holds back */
+        uint8_t b[181]; const uint32_t *q[2] = {raw, pic};
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 90; i++) { int n = 0; for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { uint32_t c = q[k][(i / 10 * 16 + y) * 160 + i % 10 * 16 + x]; n += ((c >> 16 & 255) * 54 + (c >> 8 & 255) * 183 + (c & 255) * 19) >> 8; } b[k * 90 + i] = (uint8_t)(n >> 8); }
+        b[180] = (uint8_t)held; fwrite(b, 1, sizeof b, flog);
+    }
 }
 static int window_open(void) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
@@ -461,6 +472,7 @@ static void menu_repeat(void) {       /* pad and stick held in the menu */
     static const int code[4][2] = {{SDL_CONTROLLER_BUTTON_DPAD_UP, AXIS + 2}, {SDL_CONTROLLER_BUTTON_DPAD_DOWN, AXIS + 3}, {SDL_CONTROLLER_BUTTON_DPAD_LEFT, AXIS}, {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, AXIS + 1}};
     int now = -1; for (int i = 0; i < 4; i++) if (pad_on(code[i][0]) || pad_on(code[i][1])) { now = i; break; }
     Uint32 t = SDL_GetTicks();
+    if (waiting >= 0 && SDL_TICKS_PASSED(t, wait_until)) { waiting = -1; say("Left as it was"); }
     if (now != stick_dir) { stick_dir = now; if (now >= 0 && menu && waiting < 0) { act(now); repeat_act = now; repeat_at = t + 400; } }
     else if (now >= 0 && menu && waiting < 0 && repeat_act == now && SDL_TICKS_PASSED(t, repeat_at)) { act(now); repeat_at = t + 90; }
 }
@@ -566,6 +578,7 @@ static int headless(const char *script) {
             static uint8_t g[160 * 144]; for (int i = 0; i < 160 * 144; i++) g[i] = pic[i] & 255;
             printf("%08X %08X %u %04x\n", crc32_of(gb->wram, 0x2000), crc32_of(g, sizeof g), gb->cycles, gb->pc);
         }
+        else if (sscanf(l, "LOG %255s", a) == 1) flog = fopen(a, "wb");
         else if (sscanf(l, "DX %d", &x) == 1) { gq_dx_on = x; gq_color_refresh(); }
         else if (!strncmp(l, "GOD", 3)) printf("god hits %ld backs %ld restarts %ld\n", core_god_hits, core_god_backs, core_god_restarts);
         else if (!strncmp(l, "HASH", 4)) printf("hash %08X %08X\n", crc32_of(((GBPPU *)gb->ppu)->rgb_framebuffer, sizeof pic), crc32_of(gb->wram, 0x2000));

@@ -241,10 +241,7 @@ void gb_interpret(GBContext* ctx, uint16_t addr) {
 
         if (ctx->pc == 0x195B) gq_on_scene_load(ctx);   /* GQ */
         if (gq_god && gq_god_at(ctx)) break;   /* GQ */
-        if (ctx->pc == 0x69C4 && ctx->rom_bank == 2 && gq_draw_order(ctx)) {   /* GQ: LD A,($C26A) / AND 4 gives 0 */
-            ctx->a = 0; ctx->f_z = 1; ctx->f_n = 0; ctx->f_h = 1; ctx->f_c = 0; ctx->pc = 0x69C9;
-            gb_tick(ctx, 24); continue;
-        }
+        if (ctx->pc >= 0x69C4 && ctx->pc <= 0x6A1F && ctx->rom_bank == 2) gq_order_at(ctx);   /* GQ */
 
         if (ctx->ime_pending) { ctx->ime_pending = 0; ctx->ime = 1; }   /* GQ: EI counts from the instruction after the next */
         uint8_t opcode;

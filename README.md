@@ -17,7 +17,8 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
 
 ## Build and test (WSL)
     python3 tools/make_runtime.py gbrecomp      # only after a change of the pinned commit or of our changes
-    tools/build.sh                              # build-rc (Deck, Linux) and build-win
+    tools/build.sh                              # build-rc (Deck, Linux) and build-win; uses compilers in fixed folders of our machine
+    cmake -S . -B build && cmake --build build  # elsewhere: any Linux with SDL2, for that machine only
     tests/check.sh build-rc/GargoylesQuest ROM
     python3 tests/compare_dx.py build-rc/GargoylesQuest ROM out/dx DX.ips   # every place beside the DX build
     python3 tests/compare_shades.py build-rc/GargoylesQuest ROM out/shades  # the original's shades beside our Game Boy core

@@ -34,7 +34,7 @@ static uint16_t gq_fetch16(GBContext* ctx) { uint16_t l = gq_fetch8(ctx); return
 #define READ8(ctx) gq_fetch8(ctx)
 #define READ16(ctx) gq_fetch16(ctx)
 """)
-sub("interpreter.c", "        uint8_t opcode;\n", "        if (ctx->pc == 0x195B) gq_on_scene_load(ctx);   /* GQ */\n        if (gq_god && gq_god_at(ctx)) break;   /* GQ */\n        if (ctx->pc == 0x69C4 && ctx->rom_bank == 2 && gq_draw_order(ctx)) {   /* GQ: LD A,($C26A) / AND 4 gives 0 */\n            ctx->a = 0; ctx->f_z = 1; ctx->f_n = 0; ctx->f_h = 1; ctx->f_c = 0; ctx->pc = 0x69C9;\n            gb_tick(ctx, 24); continue;\n        }\n\n        uint8_t opcode;\n")
+sub("interpreter.c", "        uint8_t opcode;\n", "        if (ctx->pc == 0x195B) gq_on_scene_load(ctx);   /* GQ */\n        if (gq_god && gq_god_at(ctx)) break;   /* GQ */\n        if (ctx->pc >= 0x69C4 && ctx->pc <= 0x6A1F && ctx->rom_bank == 2) gq_order_at(ctx);   /* GQ */\n\n        uint8_t opcode;\n")
 sub("interpreter.c", "        switch (opcode) {\n", """        /* GQ: a computed value has no origin (compares and AND A / OR A keep it) */
         if ((opcode >= 0x80 && opcode < 0xB8 && opcode != 0xA7 && opcode != 0xB7) || opcode == 0x3E || opcode == 0x36 ||
             opcode == 0x3C || opcode == 0x3D || opcode == 0x2F || opcode == 0xE6 || opcode == 0xF6 || opcode == 0xC6) gq_src = 0;
@@ -137,5 +137,11 @@ sub("ppu.c", "                if (behind_bg && (bg_raw & 0x03) != 0) continue;\n
                     ppu->framebuffer[fb_base + screen_x] = under[screen_x]; ppu->rgb_framebuffer[fb_base + screen_x] = under_rgb[screen_x]; continue;
                 }
 """)
+sub("ppu.c", """    for (int i = 0; i < 40 && sprite_count < most; i++) {
+        OAMEntry* sprite""", """    const uint8_t *order = gq_draw_order();   /* GQ: with the DX pictures, one fixed order */
+    for (int k = 0; k < 40 && sprite_count < most; k++) {
+        int i = order ? order[k] : k;
+        OAMEntry* sprite""")
+sub("gbrt.c", "             ctx->dma.source_high = value;\n", "             gq_on_dma(ctx);   /* GQ */\n             ctx->dma.source_high = value;\n")
 for n, t in F.items(): open(os.path.join(H, "LICENSE-gb-recompiled.txt" if n == "LICENSE" else n), "w").write(t)
 print("runtime/ written:", ", ".join(sorted(F)))

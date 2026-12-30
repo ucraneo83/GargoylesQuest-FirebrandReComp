@@ -7,11 +7,14 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@
-                     Takes the DX patch of build 25 too (0.3.0 refused it: no blue
-                     wings). The field with the crater in the story in its right
-                     colours. Saves of the builds before still work.
-  0.3.0   2026-12-29   Steam Deck / Linux B0B9C1A0, Windows 89F5080B. Timing as on
-                     the Game Boy, loading times included. God mode for testing.
+                     With the DX pictures the game now runs exactly as without
+                     them. Reduced flashing leaves changes of scene alone. Full
+                     screen at first. Starting from the title keeps the place of
+                     Continue. Saves of the builds before still work.
+  0.3.1   2026-12-29   Steam Deck / Linux F1E28ADD, Windows 1CB6FCBA. Takes the DX
+                     patch of build 25 too; the crater in its right colours.
+  0.3.0   2026-12-29   Steam Deck / Linux B0B9C1A0, Windows 89F5080B. Timing as in
+                     our Game Boy test core, loading times included. God mode for testing.
   0.2.0   2026-12-29   Steam Deck / Linux 33B01498, Windows B4BEA7CF. Firebrand's blue
                      wings and DX's redrawn scenery, from your ROM and the DX patch.
   0.1.0   2026-12-29   Steam Deck / Linux 41D06E65, Windows A640CB12. First build.
@@ -32,7 +35,8 @@ STEAM DECK / LINUX
   1. In Desktop Mode, unpack GargoylesQuest-SteamDeck.tar.gz into your home folder.
   2. Put the ROM into the GargoylesQuest-SteamDeck folder (or choose it later).
   3. Start GargoylesQuest once.
-  4. In Steam: Add a Game > Add a Non-Steam Game > GargoylesQuest. Play from
+  4. In Steam: Add a Game > Add a Non-Steam Game > Browse, and choose the file
+     GargoylesQuest in that folder. Play from
      Gaming Mode. If the buttons do nothing, choose a "Gamepad" layout in Steam.
   SDL2 comes with SteamOS. On another Linux, install the package "SDL2".
 
@@ -54,12 +58,15 @@ CONTROLS (all can be changed: Settings > Controls)
 
 SAVING
   Save anywhere: Settings > Save states, four places. Your place is also kept by
-  itself every 30 seconds and when you quit: choose Continue next time. The
-  game's passwords work too. Saves are files beside the program.
+  itself every 30 seconds and when you quit: choose Continue next time. If you
+  start from the title instead, that place stays under Save states, last row.
+  Saves are files beside the program. A later version may not be able to load
+  them (it says so); the game's own passwords always stay valid.
 
 FLASHING LIGHTS
-  The original flashes at some points (title, lightning, bosses). Settings >
-  Accessibility > Reduced flashing slows this down. It is off at first. It lowers
+  The original flashes at some points (such as the lightning). Settings >
+  Accessibility > Reduced flashing slows down a picture that flickers
+  as a whole or over a quarter of it; smaller flashes stay. It is off at first. It lowers
   flashing; it cannot promise that the game is safe for you.
 
 GOD MODE (for testing)

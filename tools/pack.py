@@ -27,7 +27,7 @@ def stage(kind, files):
     d = "dist/%s-%s" % (G, kind); os.makedirs(d + "/licenses")
     for a, b in files: shutil.copy(a, d + "/" + b); clean(d + "/" + b)
     open(d + "/README.txt", "w", newline="\r\n" if kind == "Windows" else "\n").write(readme)
-    shutil.copy("LICENSE", d + "/licenses/LICENSE.txt"); shutil.copy("runtime/LICENSE-gb-recompiled.txt", d + "/licenses/"); shutil.copy("CREDITS.md", d + "/licenses/")
+    shutil.copy("LICENSE", d + "/licenses/LICENSE.txt"); shutil.copy("runtime/LICENSE-gb-recompiled.txt", d + "/licenses/"); shutil.copy("CREDITS.md", d + "/licenses/"); shutil.copy("LICENSE-GargoylesQuestDX.txt", d + "/licenses/")
     if kind == "Windows": shutil.copy(SDL + "/share/licenses/SDL2/LICENSE.txt", d + "/licenses/LICENSE-SDL2.txt")
     for r, _, fs in os.walk(d):
         for f in fs: assert not re.search(r"\.(gbc?|sav|state|ini)$", f) and os.path.getsize(os.path.join(r, f)) != len(ROM), f

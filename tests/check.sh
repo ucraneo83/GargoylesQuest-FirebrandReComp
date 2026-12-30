@@ -1,5 +1,5 @@
 #!/bin/bash
-# save states, reset, reduced flashing and the glibc limit. usage: check.sh PROGRAM ROM [DX.ips DX.gbc OLD_PROGRAM]
+# save states, refused files and patches, reduced flashing (the glibc limit is checked by tools/pack.py). usage: check.sh PROGRAM ROM [DX.ips DX.gbc OLD_PROGRAM]
 set -u; P=$(realpath "$1"); R=$(realpath "$2"); T=$(mktemp -d); H=$(dirname "$(realpath "$0")"); f=0
 ok(){ if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: $2 / $3"; f=1; fi; }
 run(){ printf "$1" | "$P" --script - --rom "$R" --data-dir "$T"; }

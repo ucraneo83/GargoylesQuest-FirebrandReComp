@@ -37,7 +37,9 @@ void gq_tile_row(GBContext *ctx, int slot, int obj, int row, uint8_t *lo, uint8_
 int gq_wing_behind(GBContext *ctx, int slot);       /* tile of the wing that belongs behind this arm, or 0 */
 void gq_wing_row(int tile, int row, uint8_t *lo, uint8_t *hi);
 uint32_t gq_wing_color(uint8_t raw, uint8_t obp0);
-int gq_draw_order(GBContext *ctx);                  /* at ROM 2:$69c4; 1 = one fixed order */
+void gq_order_at(GBContext *ctx);                   /* ROM 2:$69c4 to $6a1f: the game makes its list of sprites */
+void gq_on_dma(GBContext *ctx);                     /* the list goes to the sprite memory */
+const uint8_t *gq_draw_order(void);                 /* the 40 sprites in DX's order, or NULL: as the game has them */
 int gq_scene_now(void);
 void gq_color_dump(FILE *f);
 size_t gq_color_state_size(void);

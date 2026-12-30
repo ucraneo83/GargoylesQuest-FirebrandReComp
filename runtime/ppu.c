@@ -294,7 +294,9 @@ static void render_sprites_scanline(GBPPU* ppu, GBContext* ctx, const uint8_t* b
     int sprites[40];
     int most = gq_no_sprite_limit ? 40 : 10;   /* GQ */
 
-    for (int i = 0; i < 40 && sprite_count < most; i++) {
+    const uint8_t *order = gq_draw_order();   /* GQ: with the DX pictures, one fixed order */
+    for (int k = 0; k < 40 && sprite_count < most; k++) {
+        int i = order ? order[k] : k;
         OAMEntry* sprite = (OAMEntry*)(ctx->oam + i * 4);
         int sprite_y = sprite->y - 16;
 

@@ -13,6 +13,7 @@ int gq_dx_on = 1;
 static const uint8_t *dx;                                  /* the player's DX image */
 static uint8_t bank1[384][16];                             /* DX's redrawn tiles for the present tile set */
 static int bank1_set = -1, busy;
+void gq_order_reset(void);
 #define B8(a)  (0x20000 + (a) - 0x4000)                    /* places in that image: ROM banks 8, 9, 11 */
 #define B11(a) (0x2C000 + (a) - 0x4000)
 #define LETTERS 16                                         /* class: READY, GAME OVER */
@@ -32,10 +33,10 @@ static int dirty = 1;
 static int cam_x, cam_y;
 static const GQPlace *place;
 
-void gq_color_reset(void) { memset(&S, 0, sizeof S); gq_src = 0; dirty = 1; busy = 0; }
+void gq_color_reset(void) { memset(&S, 0, sizeof S); gq_src = 0; dirty = 1; busy = 0; gq_order_reset(); }
 size_t gq_color_state_size(void) { return sizeof S; }
 void gq_color_state_get(void *o) { memcpy(o, &S, sizeof S); }
-void gq_color_state_set(const void *i) { memcpy(&S, i, sizeof S); gq_src = 0; dirty = 1; }
+void gq_color_state_set(const void *i) { memcpy(&S, i, sizeof S); gq_src = 0; dirty = 1; bank1_set = -1; gq_order_reset(); }
 void gq_color_refresh(void) { dirty = 1; bank1_set = -1; }
 int gq_scene_now(void) { return S.scene; }
 
@@ -140,17 +141,36 @@ void gq_tile_row(GBContext *ctx, int slot, int obj, int row, uint8_t *lo, uint8_
 int gq_wing_behind(GBContext *ctx, int slot) { (void)ctx; return gq_dx_active() && obc[slot] == 9 ? dx[B11(0x4F00) + slot] : 0; }
 void gq_wing_row(int t, int row, uint8_t *lo, uint8_t *hi) { *lo = bank1[t][row * 2]; *hi = bank1[t][row * 2 + 1]; }
 
-/* DX's redrawn figure wants one order of drawing; the original turns it round every four pictures so that sprites lost on a full line take turns */
-int gq_draw_order(GBContext *ctx) {
+/* DX's redrawn figure wants one order of drawing. The game turns the order of its things round every four pictures, so that sprites lost
+ * on a full line take turns. Here the game keeps its list; only the drawing takes the entries thing by thing, in the order of their numbers.
+ * 2:69C4 begins the list, 2:6A1F adds the thing $C692 at $C7CB, 2:6A0A ends it; it is shown from the next copy to the sprite memory on. */
+static uint8_t order_next[40], order_now[40], list_tile[40]; static int turned_next, turned_now;
+static struct { uint8_t thing, at; } added[24]; static int adds = -1;
+void gq_order_reset(void) { turned_next = turned_now = 0; adds = -1; }
+void gq_order_at(GBContext *ctx) {
     const uint8_t *w = ctx->wram;
-    if (!gq_dx_active()) return 0;
+    if (ctx->pc == 0x69C4) { adds = 0; return; }
+    if (adds < 0) return;
+    if (ctx->pc == 0x6A1F) { if (adds < 24) { added[adds].thing = w[0x692]; added[adds++].at = w[0x7CB]; } return; }
+    if (ctx->pc != 0x6A0A) return;
     if ((w[0x26A] & 3) == 3) {
         int most = 0; int8_t n[176] = {0};
         for (int i = 0; i < 40; i++) { int y = w[i * 4]; if (y > 0 && y < 160) for (int k = y; k < y + 8; k++) if (++n[k] > most) most = n[k]; }
         busy = w[0x7CB] >= 0xA0 || (most > 10 && !gq_no_sprite_limit);
     }
-    return !busy;
+    int out = adds ? added[0].at / 4 : 40, end = w[0x7CB] / 4; if (end > 40) end = 40;
+    for (int i = 0; i < 40; i++) order_next[i] = (uint8_t)i;
+    for (int t = 0; t < 24; t++) for (int i = 0; i < adds; i++) if (added[i].thing == t)
+        for (int e = added[i].at / 4, z = i + 1 < adds ? added[i + 1].at / 4 : end; e < z && e < 40 && out < 40; e++) order_next[out++] = (uint8_t)e;
+    for (int i = 0; i < 40; i++) list_tile[i] = w[i * 4 + 2];
+    turned_next = !busy; adds = -1;
 }
+void gq_on_dma(GBContext *ctx) {
+    int same = turned_next;                                         /* pictures without this list (title, panels) keep the game's order */
+    for (int i = 0; i < 40 && same; i++) same = ctx->wram[i * 4 + 2] == list_tile[i];
+    memcpy(order_now, order_next, sizeof order_now); turned_now = same;
+}
+const uint8_t *gq_draw_order(void) { return turned_now && gq_dx_active() ? order_now : NULL; }
 
 static const uint8_t CAST[][2] = {{0x14,0x24},{0x2f,0},{0x2d,2},{0x2c,3},{0x2b,4},{0x2a,0x21},{0x31,0},{0x32,0},{0x30,0x24}};
 
