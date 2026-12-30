@@ -8,6 +8,7 @@
    Are his wings blue? Look at him standing,
    walking, flying, on a wall and shooting.
    New in this version: the burning windows of the first stage, and stones that fall out of the bridges (they stay grey).
+   **Menu**: does one push of the left stick move one line? Is it clear how to reach the menu, the settings and Exit game, also before the game starts?
 6. **Saving**: save in a place, play on, load it. Quit in the middle of a stage and choose Continue.
 7. **Sleep**: put the Deck to sleep during play and wake it.
 8. **God mode** (Settings > Testing) for quick runs: get hit, fall into a pit. He should lose nothing and stand on safe ground again.
@@ -17,4 +18,4 @@
     also two at once (run and jump)? With a controller: do they go away? Go to another app and come back; turn the screen off and on:
     is the game waiting in the menu, with picture and sound afterwards? Close the app and choose Continue.
 
-Not run on Windows or Android yet: any word on those versions helps.
+Not run on Windows yet: any word on that version helps.

@@ -162,7 +162,7 @@ static char note[80]; static Uint32 note_until, wait_until;
 static uint8_t rom[ROM_SIZE]; static int wrong_file;
 typedef struct { char label[256], value[40]; const char *help; } Row;
 static Row R[2600]; static int rn;
-static char bdir[900]; static int bkind[2600];   /* 0 folder, 1 file */
+static char bdir[900]; static int bkind[2600];   /* 0 folder, 1 file, 2 settings, 3 exit */
 static void say(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(note, sizeof note, f, a); va_end(a); note_until = SDL_GetTicks() + 2500; }
 static void add(const char *help, const char *label, const char *f, ...) {
     if (rn >= COUNT(R)) return;
@@ -195,32 +195,37 @@ static void list_dir(void) {
         size_t l = strlen(e->d_name);
         if (l >= sizeof d[0].label) continue;
         if (S_ISDIR(s.st_mode) && dn < COUNT(d)) snprintf(d[dn++].label, sizeof d[0].label, "%s", e->d_name);
-        else if (fn < COUNT(f) && ((l > 3 && !SDL_strcasecmp(e->d_name + l - 3, ".gb")) || (l > 4 && !SDL_strcasecmp(e->d_name + l - 4, ".gbc")))) {
+        else if (fn < COUNT(f) && ((l > 3 && !SDL_strcasecmp(e->d_name + l - 3, ".gb")) || (l > 4 && (!SDL_strcasecmp(e->d_name + l - 4, ".gbc") || !SDL_strcasecmp(e->d_name + l - 4, ".zip"))))) {
             snprintf(f[fn].label, sizeof f[0].label, "%s", e->d_name); snprintf(f[fn++].value, sizeof f[0].value, "%ld KB", (long)s.st_size / 1024);
         }
     }
     if (o) closedir(o);
     qsort(d, (size_t)dn, sizeof *d, cmp_row); qsort(f, (size_t)fn, sizeof *f, cmp_row);
-    const char *h = "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F. Your own copy; none comes with this program.";
-    rn = 0; bkind[rn] = 0; add(h, "..", "up");
+    const char *h = "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F, as it is or in a zip. Your own copy; none comes with this program.";
+    rn = 0; bkind[rn] = 2; add("Picture, sound, controls, accessibility: also before a game is chosen.", "Settings", ">"); bkind[rn] = 3; add("Ends the program.", "Exit game", NULL);
+    bkind[rn] = 0; add(h, "..", "up"); row = fn ? 3 : 2;
     for (int i = 0; i < fn; i++) { bkind[rn] = 1; add(h, f[i].label, "%s", f[i].value); }
     for (int i = 0; i < dn && rn < COUNT(R); i++) { bkind[rn] = 0; add(h, d[i].label, "folder"); }
 }
+/* the lines of the main menu by number; before a game runs, those that need one are left out */
+static const int IDLE[] = {1, 2, 3, 4, 6, 8}; static int home = 0;      /* home: where the settings were opened from before a game ran */
+static int main_id(int r) { return running ? r : IDLE[r]; }
+static int main_row(int id) { if (running) return id; for (int i = 0; i < COUNT(IDLE); i++) if (IDLE[i] == id) return i; return 0; }
 static void build(void) {
     static const char *col[] = {"DX colours", "Grey", "Game Boy green"};
     if (menu == M_BROWSE) return;
     rn = 0; char w[24];
     switch (menu) {
     case M_MAIN:
-        add("Back to the game.", "Resume", NULL);
+        if (running) add("Back to the game.", "Resume", NULL);
         add("Colours, size, full screen, sprites.", "Picture", ">");
         add("Volume.", "Sound", ">");
         add("Choose the keys and buttons.", "Controls", ">");
         add("Reduced flashing and game speed.", "Accessibility", ">");
-        add("Four places to save anywhere in the game.", "Save states", ">");
+        if (running) add("Four places to save anywhere in the game.", "Save states", ">");
         add("God mode, for trying things out.", "Testing", cfg.god ? "God mode on" : ">");
-        add("Back to the title. Where you were is kept: Save states, last row.", "Reset the game", confirm_row == 7 ? "press again" : NULL);
-        add("Your place is kept: you can go on from here next time.", "Quit", NULL); break;
+        if (running) add("Back to the title. Where you were is kept: Save states, last row.", "Reset the game", confirm_row == 7 ? "press again" : NULL);
+        add(running ? "Ends the program. Your place is kept: you can go on from here next time." : "Ends the program.", "Exit game", NULL); break;
     case M_PICTURE:
         add("DX colours: the palettes of our Gargoyle's Quest DX. The others show the original's four shades.", "Colours", "%s", col[cfg.color]);
         add("Sharp: every dot the same size. Full height: as large as the screen allows.", "Size", "%s", cfg.size ? "Full height" : "Sharp");
@@ -252,11 +257,11 @@ static void build(void) {
     case M_START:
         if (has_resume) { state_when(w, sizeof w, 0); add("Go on exactly where you left the game.", "Continue", "%s", w); }
         add(has_resume ? "The game from its title screen. The place of Continue is then kept under Settings, Save states, last row." : "The game from its title screen. There you can also type a password.", "Start from the title", NULL);
-        add("Another copy of the ROM.", "Choose another file", NULL); add("", "Quit", NULL); break;
+        add("Picture, sound, controls, accessibility.", "Settings", ">"); add("Another copy of the ROM.", "Choose another file", NULL); add("Ends the program.", "Exit game", NULL); break;
     case M_WRONG:
         add(wrong_file ? "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F. The DX version (.gbc) is not it: the colours are made by this program."
             : "Your own copy of Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip. None comes with this program.", wrong_file ? "Choose another file" : "Choose the ROM", NULL);
-        add("", "Quit", NULL); break;
+        add("Picture, sound, controls, accessibility.", "Settings", ">"); add("Ends the program.", "Exit game", NULL); break;
     }
 }
 #ifdef __ANDROID__
@@ -276,13 +281,13 @@ static void open_menu(int m) {
 }
 static void parent(void) {
     int m = menu;
-    if (m == M_MAIN) { open_menu(M_NONE); return; }
+    if (m == M_MAIN) { open_menu(running ? M_NONE : home); return; }
     if (m == M_START || m == M_WRONG) return;
-    if (m == M_BROWSE) { if (rom_ok) open_menu(M_START); return; }
+    if (m == M_BROWSE) { if (rom_ok) open_menu(M_START); else row = 1; return; }      /* without a ROM there is no way back: to Exit game */
     if (m == M_KEYS || m == M_PAD) { open_menu(M_CONTROLS); row = m == M_PAD; }
-    else { open_menu(M_MAIN); row = m == M_PICTURE ? 1 : m == M_SOUND ? 2 : m == M_CONTROLS ? 3 : m == M_ACCESS ? 4 : m == M_STATES ? 5 : 6; }
+    else { open_menu(M_MAIN); row = main_row(m == M_PICTURE ? 1 : m == M_SOUND ? 2 : m == M_CONTROLS ? 3 : m == M_ACCESS ? 4 : m == M_STATES ? 5 : 6); }
 }
-static SDL_Window *win;
+static SDL_Window *win; static SDL_GameController *pads[8];
 static void fullscreen(int on) { cfg.full = on; if (win) SDL_SetWindowFullscreen(win, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); }
 static void apply(void) { gq_calm = cfg.flash; gq_color_on = cfg.color == 0; gq_no_sprite_limit = cfg.limit; if (gq_god != cfg.god) { gq_god = cfg.god; core_god_clear(); } if (gq_dx_on != cfg.redraw) { gq_dx_on = cfg.redraw; gq_color_refresh(); } }
 static void keep_place(void) { char p[1100]; if (!running) return; state_path(p, sizeof p, 0); if (core_save(p)) has_resume = 1; }
@@ -291,7 +296,8 @@ static void begin(int resume) {
         char a[1100], b[1100]; state_path(a, sizeof a, 0); state_path(b, sizeof b, -1); remove(b); if (!rename(a, b)) has_resume = 0;
     }
     if (!core_start(rom, sample)) { say("Not enough memory"); return; }
-    running = 1; open_menu(M_NONE);
+    running = 1; open_menu(M_NONE); int pad = 0; for (int i = 0; i < 8; i++) if (pads[i]) pad = 1;
+    say(pad ? "Menu and exit: press the right stick" : touch_on ? "Menu and exit: the = button" : "Menu and exit: Esc"); note_until = SDL_GetTicks() + 5000;
     if (resume) { char p[1100]; state_path(p, sizeof p, 0); if (!core_load(p)) say("That place cannot be loaded; from the title"); }
 }
 static void find_dx(void) { if (rom_ok) { core_dx_own(rom); dx_ok = 1; } }
@@ -313,12 +319,12 @@ static void browse_to(int up) {
         if (n <= 3) {                    /* above C:\ : the next drive that is there */
             char c = (char)SDL_toupper(bdir[0]);
             for (int i = 1; i <= 26; i++) { char d = (char)('A' + (c - 'A' + i) % 26); if (GetLogicalDrives() >> (d - 'A') & 1) { snprintf(bdir, sizeof bdir, "%c:/", d); break; } }
-            list_dir(); row = top = 0; return;
+            top = 0; list_dir(); return;
         }
 #endif
         if (n > 1) { bdir[--n] = 0; while (n > 0 && bdir[n - 1] != '/' && bdir[n - 1] != '\\') bdir[--n] = 0; }
     } else if (n + strlen(R[row].label) + 2 < sizeof bdir) { strcat(bdir, R[row].label); strcat(bdir, "/"); }
-    list_dir(); row = top = 0;
+    top = 0; list_dir();
 }
 static int cyc(int v, int d, int n) { return (v + d + n) % n; }
 static void act(int a) {
@@ -329,16 +335,18 @@ static void act(int a) {
     switch (menu) {
     case M_BROWSE:
         if (a == A_LEFT || a == A_RIGHT) { row += d * 10; if (row < 0) row = 0; if (row >= rn) row = rn - 1; }
+        else if (bkind[r] == 3) quit = 1;
+        else if (bkind[r] == 2) { home = M_BROWSE; open_menu(M_MAIN); }
         else if (bkind[r]) { char p[1400]; snprintf(p, sizeof p, "%s%s", bdir, R[r].label); try_rom(p); }
-        else browse_to(r == 0);
+        else browse_to(!strcmp(R[r].label, ".."));
         return;
     case M_START: case M_WRONG:
         if (!ok) return;
-        if (menu == M_WRONG) r += 2; else if (!has_resume) r++;
-        if (r == 0) begin(1); else if (r == 1) begin(0); else if (r == 2) open_menu(M_BROWSE); else quit = 1;
+        if (menu == M_WRONG) r = r == 0 ? 3 : r == 1 ? 2 : 4; else if (!has_resume) r++;
+        if (r == 0) begin(1); else if (r == 1) begin(0); else if (r == 2) { home = menu; open_menu(M_MAIN); } else if (r == 3) open_menu(M_BROWSE); else quit = 1;
         return;
     case M_MAIN:
-        if (!ok && a != A_RIGHT) return;
+        r = main_id(r); if (!ok && a != A_RIGHT) return;
         if (!ok && (r == 0 || r > 6)) return;
         if (r == 0) open_menu(M_NONE);
         else if (r <= 6) { static const int to[] = {0, M_PICTURE, M_SOUND, M_CONTROLS, M_ACCESS, M_STATES, M_TEST}; open_menu(to[r]); return; }
@@ -389,7 +397,7 @@ static void draw_menu(void) {
         if (top + lines < rn) textr(MW - 16, y - 1, C_DIM, "more below");
         box(10, 152, MW - 20, 1, C_BAR); if (R[row].help) para(16, 154, 48, C_DIM, R[row].help);
         if (touch_on && touch_shown) text(16, 187, C_DIM, menu == M_START || menu == M_WRONG ? "Tap a line" : "Tap a line: choose    Tap here: back");
-        else text(16, 187, C_DIM, menu == M_START || menu == M_WRONG || (menu == M_BROWSE && !rom_ok) ? "Enter / A: choose" : "Enter / A: choose    Esc / B: back");
+        else text(16, 187, C_DIM, menu == M_START || menu == M_WRONG || (menu == M_BROWSE && !rom_ok && row == 1) ? "Enter / A: choose" : menu == M_BROWSE && !rom_ok ? "Enter / A: choose    Esc / B: exit" : "Enter / A: choose    Esc / B: back");
     }
     if (note[0] && SDL_GetTicks() < note_until) {
         int w = (int)strlen(note) * 6 + 12; box((MW - w) / 2, menu ? 172 : 4, w, 13, C_BAR); text((MW - w) / 2 + 6, menu ? 175 : 7, 0xFFFFFFFFu, note);
@@ -460,7 +468,6 @@ static void show(void) {
 }
 
 /* ------------------------------------------------------------------ input */
-static SDL_GameController *pads[8];
 static void pads_scan(void) {
     for (int i = 0; i < 8; i++) if (pads[i] && !SDL_GameControllerGetAttached(pads[i])) { SDL_GameControllerClose(pads[i]); pads[i] = NULL; }
     for (int j = 0; j < SDL_NumJoysticks(); j++) {
@@ -490,17 +497,37 @@ static unsigned held(int *fast) {
 }
 static void toggle_menu(void) {
     if (!running) return;
-    if (menu) { open_menu(M_NONE); } else { keep_place(); open_menu(M_MAIN); }
+    if (menu) { open_menu(M_NONE); } else { note[0] = 0; keep_place(); open_menu(M_MAIN); }
 }
 static int stick_dir = -1, bound; static Uint32 repeat_at; static int repeat_act = -1;
+/* The left stick in the menu: one push, one line. It counts from 55 % on, along the axis it is pushed most, and only again after it has come back to 35 %:
+ * trembling, springing back and a slanted push move nothing. */
+static int menu_stick(void) {
+    static int dir = -1; int x = 0, y = 0, on = cfg.dead > 55 ? cfg.dead : 55, off = on - 20;
+    for (int i = 0; i < 8; i++) if (pads[i]) {
+        int a = SDL_GameControllerGetAxis(pads[i], SDL_CONTROLLER_AXIS_LEFTX) * 100 / 32767, b = SDL_GameControllerGetAxis(pads[i], SDL_CONTROLLER_AXIS_LEFTY) * 100 / 32767;
+        if (a * a + b * b > x * x + y * y) { x = a; y = b; }
+    }
+    int u = abs(x), v = abs(y), most = u > v ? u : v;
+    if (dir >= 0) { int along = dir == A_UP ? -y : dir == A_DOWN ? y : dir == A_LEFT ? -x : x; if (along > off) return dir; if (most > off) return -1; dir = -1; return -1; }
+    if (most > on && most * 2 > (u + v - most) * 3) dir = v > u ? (y < 0 ? A_UP : A_DOWN) : (x < 0 ? A_LEFT : A_RIGHT);
+    return dir;
+}
+/* On the Steam Deck's desktop Steam sends stick and buttons as keys too, while the controller is read as well: in the menu only the first of the two counts */
+static int moved_by(int source) {
+    static int by = -1; static Uint32 at; Uint32 t = SDL_GetTicks();
+    if (by >= 0 && by != source && t - at < 250) return 0;
+    by = source; at = t; return 1;
+}
 static void menu_repeat(void) {       /* pad and stick held in the menu */
-    static const int code[4][2] = {{SDL_CONTROLLER_BUTTON_DPAD_UP, AXIS + 2}, {SDL_CONTROLLER_BUTTON_DPAD_DOWN, AXIS + 3}, {SDL_CONTROLLER_BUTTON_DPAD_LEFT, AXIS}, {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, AXIS + 1}};
-    int now = -1; for (int i = 0; i < 4; i++) if (pad_on(code[i][0]) || pad_on(code[i][1])) { now = i; break; }
+    static const int code[4] = {SDL_CONTROLLER_BUTTON_DPAD_UP, SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_DPAD_LEFT, SDL_CONTROLLER_BUTTON_DPAD_RIGHT};
+    int now = -1, stick = menu_stick(), slow; for (int i = 0; i < 4; i++) if (pad_on(code[i])) { now = i; break; }
+    slow = now < 0; if (slow) now = stick;
     Uint32 t = SDL_GetTicks();
     if (waiting >= 0 && SDL_TICKS_PASSED(t, wait_until)) { waiting = -1; say("Left as it was"); }
     if (bound) { stick_dir = now; repeat_act = -1; bound = now >= 0; return; }      /* the direction just chosen for a button does not move the line */
-    if (now != stick_dir) { stick_dir = now; if (now >= 0 && menu && waiting < 0) { act(now); repeat_act = now; repeat_at = t + 400; } }
-    else if (now >= 0 && menu && waiting < 0 && repeat_act == now && SDL_TICKS_PASSED(t, repeat_at)) { act(now); repeat_at = t + 90; }
+    if (now != stick_dir) { stick_dir = now; if (now >= 0 && menu && waiting < 0) { if (moved_by(1)) act(now); repeat_act = now; repeat_at = t + (slow ? 550 : 400); } }
+    else if (now >= 0 && menu && waiting < 0 && repeat_act == now && SDL_TICKS_PASSED(t, repeat_at)) { if (moved_by(1)) act(now); repeat_at = t + (slow ? 160 : 90); }
 }
 static void rebind(int code, int pad) {
     int *m = pad ? cfg.pad : cfg.key;
@@ -548,12 +575,13 @@ static void event(const SDL_Event *e) {
         }
         if (s == SDL_SCANCODE_F11 || (s == SDL_SCANCODE_RETURN && (e->key.keysym.mod & KMOD_ALT))) { if (!e->key.repeat) { fullscreen(!cfg.full); cfg_save(); } break; }
         if (menu) {
+            if (!moved_by(0)) break;
             if (s == SDL_SCANCODE_UP) act(A_UP); else if (s == SDL_SCANCODE_DOWN) act(A_DOWN); else if (s == SDL_SCANCODE_LEFT) act(A_LEFT); else if (s == SDL_SCANCODE_RIGHT) act(A_RIGHT);
             else if (e->key.repeat) break;
             else if (s == SDL_SCANCODE_RETURN || s == SDL_SCANCODE_KP_ENTER || s == SDL_SCANCODE_SPACE || s == SDL_SCANCODE_X || s == SDL_SCANCODE_Z) act(A_OK);
             else if (s == SDL_SCANCODE_ESCAPE || s == SDL_SCANCODE_BACKSPACE) act(A_BACK);
         } else if (!e->key.repeat) {
-            if (s == SDL_SCANCODE_ESCAPE) toggle_menu(); else if (s == SDL_SCANCODE_F5) save_slot(1); else if (s == SDL_SCANCODE_F8) load_slot(1);
+            if (s == SDL_SCANCODE_ESCAPE) { if (moved_by(0)) toggle_menu(); } else if (s == SDL_SCANCODE_F5) save_slot(1); else if (s == SDL_SCANCODE_F8) load_slot(1);
         }
         break; }
     case SDL_CONTROLLERBUTTONUP: arm = 0; break;
@@ -562,7 +590,7 @@ static void event(const SDL_Event *e) {
         if (waiting >= 0 && menu == M_PAD) { if (!arm) rebind(b, 1); break; }
         if (b == SDL_CONTROLLER_BUTTON_RIGHTSTICK || (b == SDL_CONTROLLER_BUTTON_LEFTSTICK && pad_on(SDL_CONTROLLER_BUTTON_BACK))
             || (b == SDL_CONTROLLER_BUTTON_START && pad_on(SDL_CONTROLLER_BUTTON_BACK)) || (b == SDL_CONTROLLER_BUTTON_BACK && pad_on(SDL_CONTROLLER_BUTTON_START))) { toggle_menu(); break; }      /* the last for controllers whose sticks cannot be pressed */
-        if (menu && b == SDL_CONTROLLER_BUTTON_A) { act(A_OK); arm = 1; } else if (menu && b == SDL_CONTROLLER_BUTTON_B) act(A_BACK);
+        if (menu && b == SDL_CONTROLLER_BUTTON_A) { if (moved_by(1)) act(A_OK); arm = 1; } else if (menu && b == SDL_CONTROLLER_BUTTON_B) { if (moved_by(1)) act(A_BACK); }
         break; }
     case SDL_CONTROLLERAXISMOTION:
         if (waiting >= 0 && menu == M_PAD && (e->caxis.value > 24000 || (e->caxis.value < -24000 && e->caxis.axis < 4))) rebind(AXIS + e->caxis.axis * 2 + (e->caxis.value > 0), 1);

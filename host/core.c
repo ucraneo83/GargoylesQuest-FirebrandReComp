@@ -20,11 +20,89 @@ uint32_t crc32_of(const void *p, size_t n) {
     while (n--) { c ^= *b++; for (int i = 0; i < 8; i++) c = c >> 1 ^ (0xEDB88320u & (0u - (c & 1))); }
     return ~c;
 }
+/* --- the ROM inside a zip: found by size and CRC32 in the zip's own list, so its name does not matter --- */
+typedef struct { const uint8_t *s; size_t n, at; uint32_t bits; int have, bad; } In;
+static int bits(In *i, int n) {
+    while (i->have < n) { if (i->at >= i->n) { i->bad = 1; return 0; } i->bits |= (uint32_t)i->s[i->at++] << i->have; i->have += 8; }
+    int v = (int)(i->bits & ((1u << n) - 1)); i->bits >>= n; i->have -= n; return v;
+}
+typedef struct { uint16_t count[16], sym[288]; } Huff;
+static int huff_make(Huff *h, const uint8_t *len, int n) {          /* 0 = a sound set of lengths */
+    uint16_t at[16]; int left = 1; memset(h->count, 0, sizeof h->count);
+    for (int i = 0; i < n; i++) h->count[len[i]]++;
+    h->count[0] = 0; for (int i = 1; i < 16; i++) { left = left * 2 - h->count[i]; if (left < 0) return 1; }
+    at[1] = 0; for (int i = 1; i < 15; i++) at[i + 1] = (uint16_t)(at[i] + h->count[i]);
+    for (int i = 0; i < n; i++) if (len[i]) h->sym[at[len[i]]++] = (uint16_t)i;
+    return 0;
+}
+static int huff_get(In *i, const Huff *h) {
+    int code = 0, first = 0, index = 0;
+    for (int l = 1; l < 16; l++) { code |= bits(i, 1); int k = h->count[l]; if (i->bad) return -1; if (code - k < first) return h->sym[index + code - first]; index += k; first = (first + k) << 1; code <<= 1; }
+    return -1;
+}
+static size_t inflate_to(const uint8_t *src, size_t n, uint8_t *d, size_t cap) {        /* deflate, RFC 1951; the number of bytes made, 0 = damaged or too long */
+    static const uint16_t lb[29] = {3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258}, db[30] = {1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577};
+    static const uint8_t le[29] = {0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0}, order[19] = {16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15};
+    In i = {src, n, 0, 0, 0, 0}; size_t o = 0; int last;
+    do {
+        last = bits(&i, 1); int type = bits(&i, 2); static Huff L, D; uint8_t len[320] = {0};
+        if (i.bad || type == 3) return 0;
+        if (type == 0) {
+            i.bits = 0; i.have = 0; if (i.at + 4 > n) return 0;
+            size_t k = src[i.at] | src[i.at + 1] << 8, inv = src[i.at + 2] | src[i.at + 3] << 8; i.at += 4;
+            if ((k ^ inv) != 0xFFFF || i.at + k > n || o + k > cap) return 0;
+            memcpy(d + o, src + i.at, k); o += k; i.at += k; continue;
+        }
+        if (type == 1) { for (int k = 0; k < 288; k++) len[k] = k < 144 ? 8 : k < 256 ? 9 : k < 280 ? 7 : 8; memset(len + 288, 5, 30); huff_make(&L, len, 288); huff_make(&D, len + 288, 30); }
+        else {
+            int nl = bits(&i, 5) + 257, nd = bits(&i, 5) + 1, nc = bits(&i, 4) + 4, k = 0; uint8_t cl[19] = {0};
+            for (int q = 0; q < nc; q++) cl[order[q]] = (uint8_t)bits(&i, 3);
+            if (i.bad || nl > 286 || nd > 30 || huff_make(&L, cl, 19)) return 0;
+            while (k < nl + nd) {
+                int s = huff_get(&i, &L), v = 0, t = 1; if (s < 0) return 0;
+                if (s < 16) v = s; else if (s == 16) { if (!k) return 0; v = len[k - 1]; t = 3 + bits(&i, 2); } else t = s == 17 ? 3 + bits(&i, 3) : 11 + bits(&i, 7);
+                if (i.bad || k + t > nl + nd) return 0;
+                while (t--) len[k++] = (uint8_t)v;
+            }
+            if (huff_make(&D, len + nl, nd) || huff_make(&L, len, nl)) return 0;
+        }
+        for (;;) {
+            int s = huff_get(&i, &L); if (s < 0) return 0;
+            if (s < 256) { if (o >= cap) return 0; d[o++] = (uint8_t)s; continue; }
+            if (s == 256) break;
+            if (s > 285) return 0;
+            size_t k = lb[s - 257] + (size_t)bits(&i, le[s - 257]); int q = huff_get(&i, &D); if (q < 0 || q > 29) return 0;
+            size_t back = db[q] + (size_t)bits(&i, q < 4 ? 0 : q / 2 - 1); if (i.bad || back > o || o + k > cap) return 0;
+            while (k--) { d[o] = d[o - back]; o++; }
+        }
+    } while (!last);
+    return o;
+}
+static uint32_t le32(const uint8_t *b) { return b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24; }
+static int zip_rom(FILE *f, uint8_t *out) {              /* 0 = the ROM, 2 = not in there */
+    uint8_t *b = NULL, *z = NULL, h[30]; long size, from; size_t n; int r = 2;
+    if (fseek(f, 0, SEEK_END) || (size = ftell(f)) < 22) return 2;
+    n = size < 65557 ? (size_t)size : 65557; if (!(b = malloc(n)) || fseek(f, size - (long)n, SEEK_SET) || fread(b, 1, n, f) != n) goto end;
+    size_t e = n - 22; while (memcmp(b + e, "PK\5\6", 4)) if (!e--) goto end;
+    uint32_t dn = le32(b + e + 12), da = le32(b + e + 16); free(b); b = NULL;
+    if (dn > 8u << 20 || (uint64_t)da + dn > (uint64_t)size || !(b = malloc(dn + 1)) || fseek(f, (long)da, SEEK_SET) || fread(b, 1, dn, f) != dn) goto end;
+    for (size_t p = 0; p + 46 <= dn && !memcmp(b + p, "PK\1\2", 4); p += 46u + (b[p + 28] | b[p + 29] << 8) + (b[p + 30] | b[p + 31] << 8) + (b[p + 32] | b[p + 33] << 8)) {
+        uint32_t packed = le32(b + p + 20); int how = b[p + 10] | b[p + 11] << 8;
+        if (le32(b + p + 24) != ROM_SIZE || le32(b + p + 16) != ROM_CRC || (how != 0 && how != 8) || b[p + 8] & 1 || packed > 2 * ROM_SIZE) continue;
+        from = (long)le32(b + p + 42); if (fseek(f, from, SEEK_SET) || fread(h, 1, 30, f) != 30 || memcmp(h, "PK\3\4", 4)) continue;
+        free(z); if (!(z = malloc(packed + 1)) || fseek(f, from + 30 + (h[26] | h[27] << 8) + (h[28] | h[29] << 8), SEEK_SET) || fread(z, 1, packed, f) != packed) continue;
+        static uint8_t rom_[ROM_SIZE]; size_t got = how ? inflate_to(z, packed, rom_, ROM_SIZE) : packed == ROM_SIZE ? (memcpy(rom_, z, ROM_SIZE), ROM_SIZE) : 0;
+        if (got == ROM_SIZE && crc32_of(rom_, ROM_SIZE) == ROM_CRC) { if (out) memcpy(out, rom_, ROM_SIZE); r = 0; break; }
+    }
+end: free(b); free(z); return r;
+}
 int core_check_rom(const char *path, uint8_t *out) {
     static uint8_t buf[ROM_SIZE + 1];
     FILE *f = fopen(path, "rb");
     if (!f) return 1;
-    size_t n = fread(buf, 1, sizeof buf, f); fclose(f);
+    size_t n = fread(buf, 1, sizeof buf, f);
+    if (n > 4 && !memcmp(buf, "PK\3\4", 4)) { int r = zip_rom(f, out); fclose(f); return r; }
+    fclose(f);
     if (n == 0) return 1;
     if (n != ROM_SIZE || crc32_of(buf, n) != ROM_CRC) return 2;
     if (out) memcpy(out, buf, ROM_SIZE);

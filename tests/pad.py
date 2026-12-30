@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A controller in the real window code (SDL's virtual one): works at once in menu and game, every button can be changed, the choice is kept.  usage: pad.py PROGRAM ROM"""
-import sys, os, subprocess, tempfile, shutil
+import sys, os, subprocess, tempfile, shutil, random
 prog, rom = map(os.path.abspath, sys.argv[1:3]); env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software"); d = tempfile.mkdtemp(); bad = 0
 A, B, X, Y, BACK, START, L3, R3, L1, R1, UP, DOWN, LEFT, RIGHT = 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14
 NAME = ["a", "b", "select", "start", "right", "left", "up", "down"]
@@ -14,7 +14,7 @@ def run(*c):
     return r
 def ok(t, c):
     global bad; print("ok   " if c else "FAIL ", t); bad += not c
-start = tap(A) + ["wait:40"]
+start = tap(A) + ["wait:40"]; start_menu = run(["held"])[0][2]
 r = run(start, *[ask(b) for b in (A, X, BACK, START, RIGHT, LEFT, UP, DOWN)], ["va:0:30000", "wait:6", "held", "va:0:0", "wait:6", "va:5:32000", "wait:6", "held", "va:5:0", "wait:6"])
 ok("out of the box: the menu, then all eight buttons, stick and fast forward", len(r) == 10 and all(x[2] == 0 for x in r) and [x[0] for x in r[:8]] == [1 << i for i in range(8)] and r[8][0] == 1 << 4 and r[9][1])
 os.remove(d + "/resume.state") if os.path.exists(d + "/resume.state") else None
@@ -32,6 +32,41 @@ s = dict(l.strip().split("=", 1) for l in open(d + "/settings.ini") if "=" in l)
 if os.path.exists("/dev/full"):
     old = open(d + "/settings.ini").read(); os.symlink("/dev/full", d + "/settings.ini.new"); run(start)
     ok("a full disk leaves the settings as they were", open(d + "/settings.ini").read() == old and not os.path.lexists(d + "/settings.ini.new"))
+# the left stick in the menu: one push, one line - with a stick that trembles, springs back, or is pushed at a slant
+os.remove(d + "/resume.state"); V = lambda y, x=0, w=1: ["va:1:%d" % y, "va:0:%d" % x, "wait:%d" % w]; H = ["held"]
+push = V(9000) + V(16000) + V(24000) + V(32000, 0, 8) + V(15000) + V(3000) + V(0, 0, 8)
+shake = V(9000) + V(12500) + V(11000) + V(12500) + V(11500) + V(19000) + V(17000) + V(19000) + V(16500) + V(30000, 0, 6) + V(13000) + V(11600) + V(12200) + V(11000) + V(0, 0, 8)
+spring = V(32000, 0, 6) + V(0) + V(-13000, 0, 2) + V(4000) + V(0, 0, 8)
+slant = V(6000, 13000) + V(14000, 15000) + V(30000, 16000, 6) + V(12000, 14000) + V(0, 0, 8)
+r = run(start, tap(R3), H, push, H, shake, H, spring, H, slant, H, V(-32000, 0, 6), V(0, 0, 8), H, tap(DOWN), H, V(32000, 0, 60), V(0, 0, 8), H)
+got = [x[2:] for x in r]
+ok("the left stick moves one line a push, also a shaky one; held, it goes on slowly", [x[3] for x in r[:7]] == [0, 1, 2, 3, 4, 3, 4] and all(x[2] == 1 for x in r) and 5 <= r[7][3] <= 7)
+# the Steam Deck's desktop: every push comes as a key too, a little before or after
+os.remove(d + "/resume.state"); W = ["wait:20"]
+r = run(start, tap(R3), W, ["key:Down"] + V(32000, 0, 6) + V(0, 0, 6), W, H, V(32000, 0, 3) + ["key:Down", "wait:4"] + V(0, 0, 6), W, H, tap(DOWN, 1) + ["key:Down"], W, H,
+        ["vb:%d:1" % A, "key:Return", "wait:4", "vb:%d:0" % A], W, H, ["key:Escape", "vb:%d:1" % B, "wait:4", "vb:%d:0" % B], W, H, ["vb:%d:1" % B, "wait:2", "key:Escape", "vb:%d:0" % B], W, H)
+ok("sent as keys as well, a push or a button still counts once", [x[3] for x in r[:3]] == [1, 2, 3] and [x[2] for x in r[:3]] == [1, 1, 1] and r[3][2] not in (0, 1) and r[4][2] == 1 and r[5][2] == 0)
 os.remove(d + "/resume.state"); r = run(start, *[ask(b) for b in new]); ok("still so after the next start", [x[0] for x in r] == [1 << i for i in range(8)])
-if bad: print(r)
+# without a ROM: the list of files has settings and an exit
+e = tempfile.mkdtemp(); shutil.copy(prog, e + "/game"); open(e + "/other.gb", "wb").write(bytes(1000)); os.mkdir(e + "/sub")
+def bare(*c):
+    p = subprocess.run([e + "/game", "--data-dir", e, "--ui", ",".join(["vpad", "wait:30"] + sum(c, []))], env=env, text=True, capture_output=True, timeout=30); return p.returncode, [(int(l.split()[l.split().index("menu") + 1]), int(l.split()[l.split().index("row") + 1])) for l in p.stdout.split("\n") if l.startswith("held")]
+c, h = bare(H, tap(UP), tap(UP), H, tap(UP), tap(A), H, tap(DOWN), tap(A), H, tap(B), H, tap(B), H, tap(B), H, tap(A))
+ok("before a game: settings and Exit game in the list of files, B leads to the exit, A ends the program", c == 0 and [y for x, y in h] == [3, 1, 0, 0, 1, 3, 1] and h[0][0] == h[1][0] == h[5][0] and h[2][0] == 1 and h[3][0] == 3)
+c, h = bare(tap(DOWN), H, tap(A), H, tap(A), H, ["quit"]); ok("into a folder and out again: the line stands on .. or on the first ROM", [y for x, y in h] == [4, 2, 3])
+import zipfile
+data = open(rom, "rb").read(); wrong = bytearray(data); wrong[5000] ^= 1
+def zipped(name, how, *files):
+    with zipfile.ZipFile(e + "/" + name, "w", how, compresslevel=9 if how else None) as z: [z.writestr(a, b) for a, b in files]
+    raw = open(e + "/" + name, "rb").read(); p = subprocess.run([prog, "--rom", e + "/" + name, "--data-dir", d, "--script", "-"], input="HASH\n", text=True, capture_output=True); return p.returncode == 0, raw
+D, S0 = zipfile.ZIP_DEFLATED, zipfile.ZIP_STORED
+good = [zipped("a.zip", D, ("game.gb", data))[0], zipped("b.zip", S0, ("x.bin", data))[0], zipped("c.zip", D, ("readme.txt", b"hello" * 99), ("sub/other.gb", bytes(wrong)), ("sub/any name", data))[0]]
+none = [zipped("w.zip", D, ("game.gb", bytes(wrong)))[0], zipped("n.zip", D)[0]]; raw = zipped("a.zip", D, ("game.gb", data))[1]; rr = random.Random(4)
+for k in range(60):          # damaged and cut zips: refused, no crash
+    x = bytearray(raw); [x.__setitem__(rr.randrange(30, len(x)), rr.randrange(256)) for _ in range(3)]; x = x[:rr.randrange(10, len(x))] if k % 3 == 0 else x
+    open(e + "/bad.zip", "wb").write(x); p = subprocess.run([prog, "--rom", e + "/bad.zip", "--data-dir", d, "--script", "/dev/null"], capture_output=True); none.append(p.returncode not in (0, 2))
+ok("the ROM out of a zip, packed or not, under any name; other and damaged zips do no harm", good == [True] * 3 and not any(none))
+[os.remove(e + "/" + n) for n in os.listdir(e) if n.endswith((".zip", ".gb"))]; zipped("My game.zip", D, ("game.gb", data)); c, h = bare(H, ["quit"]); ok("a zip beside the program is found by itself", h[0][0] == start_menu)
+shutil.rmtree(e)
+if bad: print(r, got, h)
 shutil.rmtree(d); print("OK" if not bad else "NOT OK"); sys.exit(bool(bad))

@@ -7,12 +7,20 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
+                     The ROM can be in a zip on the Steam Deck and Windows too.
+                     "Exit game" and the settings are on every first screen, also
+                     where the ROM is chosen. In the menu one push of the left
+                     stick moves one line, also with a shaky stick and in the
+                     Steam Deck's Desktop Mode. When the game starts, a line says
+                     how to reach the menu. Saves of the builds before work.
+  0.4.4   2026-12-30   Steam Deck / Linux DAD1CBFE, Windows A44B73A5, Android
+                     F1D78E24.
                      The DX setting looks exactly like our DX ROM: colours in the
                      Game Boy Color's steps, the fire in the windows, two spots
                      of sand on the map. Stones falling out of a bridge stay
                      grey on every road. The program takes only the original
-                     ROM (or a zip with it), no DX files: the DX pictures are in
-                     it. Saves of the builds before work.
+                     ROM (on Android also in a zip), no DX files: the DX pictures
+                     are in it.
   0.4.3   2026-12-30   Steam Deck / Linux 29849C52, Windows 45CCF025, Android
                      C37C30F1. The caves have a dark brown floor, so that it can
                      be told from the walls; boulders, gravestones and the trees
@@ -45,15 +53,18 @@ THE ROM
 
 STEAM DECK / LINUX
   1. In Desktop Mode, unpack GargoylesQuest-SteamDeck.tar.gz into your home folder.
-  2. Put the ROM into the GargoylesQuest-SteamDeck folder (or choose it later).
+  2. Put the ROM, as it is or in a zip, into the GargoylesQuest-SteamDeck folder
+     (or choose it later).
   3. Start GargoylesQuest once.
   4. In Steam: Add a Game > Add a Non-Steam Game > Browse, and choose the file
-     GargoylesQuest in that folder. Play from Gaming Mode. If the buttons do
-     nothing, choose a "Gamepad" layout in Steam.
+     GargoylesQuest in that folder. Play from Gaming Mode: in Desktop Mode Steam
+     sends stick and buttons as keys too, which can disturb the game. If the
+     buttons do nothing, choose a "Gamepad" layout in Steam.
   SDL2 comes with SteamOS. On another Linux, install the package "SDL2".
 
 WINDOWS
-  Unpack the zip, put the ROM beside GargoylesQuest.exe and start it.
+  Unpack the zip, put the ROM (as it is or in a zip of its own) beside
+  GargoylesQuest.exe and start it.
   This version was made on Linux and HAS NOT BEEN RUN ON WINDOWS YET.
 
 ANDROID (6.0 or newer)
@@ -70,7 +81,7 @@ ANDROID (6.0 or newer)
   closes the menu.
   Your place is kept when you leave the app. If you uninstall it, your saves go.
   The app asks for no permissions and does not go online.
-  This version HAS NOT BEEN RUN ON AN ANDROID DEVICE YET.
+  An earlier version was played on a phone; this one not yet.
 
 CONTROLS (all can be changed: Settings > Controls)
                      Controller             Keyboard
@@ -79,8 +90,8 @@ CONTROLS (all can be changed: Settings > Controls)
   B: fire, cancel    X (left button)        Z
   Start / Select     Start / Back           Enter / right Shift
   Fast forward       right trigger, hold    Tab, hold
-  Settings           press right stick,     Esc
-                     or Back + Start
+  Menu: settings     press right stick,     Esc
+  and Exit game      or Back + Start
   Save, load place 1                        F5, F8
   Full screen                               F11
 
@@ -102,8 +113,8 @@ GOD MODE (for testing)
   it was made.
 
 KNOWN LIMITS
-  - Played from start to end by a script, with God mode on. Not yet played by a
-    person, and not yet run on a real Steam Deck, on Windows or on Android.
+  - Played from start to end by a script, with God mode on. A person has played
+    parts of it on a Steam Deck and a phone. Not yet run on Windows.
   - DX's autosave is not in here; this program keeps your place itself.
   - Other versions of the ROM (Japan) are not supported.
 
@@ -111,5 +122,8 @@ CREDITS
   Game: Capcom, 1990. This is not made or approved by Capcom or Nintendo.
   It runs on gb-recompiled by arcanite24 and contributors, fork by sp00nznet
   (MIT), and SDL2 (zlib). Colours: Gargoyle's Quest DX (MIT).
-  What this project adds was built with Claude, from Anthropic, under the
-  maintainer's supervision. Licences: folder licenses.
+  Licences: folder licenses.
+
+AI DISCLOSURE
+  What this project adds was written with Claude, an AI model from Anthropic,
+  under the maintainer's supervision.
