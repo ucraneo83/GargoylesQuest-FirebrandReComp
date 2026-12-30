@@ -16,22 +16,24 @@ def bigsteps(p,q,n):          # over the map to a place: fights on the way are f
     raise SystemExit("not there: %s"%(p.stat(),))
 @step_("s1")
 def _(p):
-    settle(p); after(p); say(p.stat(),cell(p)); 
-    for z in range(40):
+    for z in range(38): p.run(4,"a"); p.run(26); pic(p,"talk%d"%z)       # the messenger, to his last word
+    for z in range(60):
         if p.place[0]==2: break
         p.run(8,"down")
+    assert p.place[0]==2,p.place
     settle(p,1600,True); stagemap(p); say(p.stat(),[(h,hex(t),hp,x,y) for h,t,hp,x,y in objs(p)])
 @step_("s2")
 def _(p):
     def fish(p): raise StopIteration
     try: solve(p,{(0,0):(1900,448),(0,1):(1900,448),(0,2):fish,(0,3):fish},"s2",secs=40,tries=30)
     except StopIteration: pass
-    for z in range(8): p.run(30); say("  ",[(h,hex(t),hp,x,y) for h,t,hp,x,y in objs(p)],p.xy,p.g.rd(0xc20a)); pic(p,"boss %d"%z)
+    say([(h,hex(t),hp,x,y) for h,t,hp,x,y in objs(p)],p.xy)       # no waiting: he is over the water
 @step_("s3")
 def _(p):
+    assert p.place[0]==2 and p.place[2]>=2,p.place
     T=[(hex(t),hp) for h,t,hp,x,y in objs(p)]; say(T); big_=[(hp,t) for h,t,hp,x,y in objs(p) if 0<hp<200]; hp,t=max(big_); bossfight(p,[t],hp+2,"fish",secs=60)
 @step_("s4")
-def _(p): settle(p); after(p); say(p.stat(),cell(p)); bigsteps(p,(59,6),1); say(p.stat(),cell(p)); visit(p,set()); say(p.stat(),cell(p))
+def _(p): solve(p,{(0,3):(2036,448),(0,1):(2036,448)},"s4",near=200); settle(p); after(p); say(p.stat(),cell(p)); assert p.place[0]==1; bigsteps(p,(59,6),1); say(p.stat(),cell(p)); visit(p,set()); say(p.stat(),cell(p))
 @step_("s5")
 def _(p): leave(p); say(p.stat(),cell(p)); assert enterstage(p,(50,6)); solve(p,EASTB_,"s5"); say(p.stat(),cell(p))
 EASTB_={(6,0):(1000,229)}
@@ -46,7 +48,7 @@ def _(p):
     try: solve(p,{(1,0):(400,216,TOWER),(1,1):(400,216,TOWER),(1,3):eyes},"c3",secs=70,tries=25)
     except StopIteration: pass
 @step_("c4")
-def _(p): solve(p,{(1,3):(300,220),(1,1):(300,220)},"c4",secs=40)
+def _(p): solve(p,{(1,3):(304,200),(1,1):(304,200)},"c4",secs=40,near=4000)      # out by the opening in the left wall, which the stage map does not know
 
 EASTB,WESTB={(6,0):(1000,229)},{(7,0):(20,229)}
 def used(p,ty,yes=True):         # USE on the person of this kind

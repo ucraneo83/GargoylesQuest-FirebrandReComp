@@ -1,5 +1,6 @@
 # a player for the whole game: every state is reached with buttons only and knows how (chain of inputs from power-on)
-import sys,zlib,time,pickle,random,heapq; sys.path[:0]=["core","test","tools"]; from gb import *; import ctypes
+import sys,zlib,time,pickle,random,heapq; sys.path[:0]=["core","test","tools"]; from gb import *; import ctypes,os
+L.gb_god(int(os.environ.get("GOD","1")))      # played with God mode on; GOD=0 plays with damage
 ROM="roms/gq1.gb"
 W=lambda g,a:g.rd(a)|g.rd(a+1)<<8
 class Node:

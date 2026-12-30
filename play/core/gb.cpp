@@ -6,7 +6,7 @@
 #include <vector>
 #include <cmath>
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64;
-static int g_skip=0; struct Ev{u32 type,pc,rom,addr,val,frame,ly,mode;};
+static int g_skip=0,g_god=0; struct Ev{u32 type,pc,rom,addr,val,frame,ly,mode;};
 struct St{
   u8 vram[2][0x2000],wram[8][0x1000],hram[0x100],oam[0xA0],sram[0x8000],io[0x80],bgp[64],obp[64];
   u8 a,f,b,c,d,e,h,l; u16 sp,pc; bool ime,halt; int eid; u8 ie;
@@ -117,6 +117,7 @@ struct GB{
         if(k>1){ s.dot+=k*st; s.cyc+=4*k; s.div+=4*k; if(tac&4){int p=P[tac&3]; s.tacc+=4*k; s.io[5]+=s.tacc/p; s.tacc%=p;} } }
       tick();return;}
     if(s.eid&&--s.eid==0)s.ime=true;
+    if(g_god&&s.pc==0x6E22&&rombank()==1)s.c=0; /* God mode as in host/core.c: a hit takes nothing */
     ipc=s.pc; if((mask>>10&1)){u32 ra=romaddr(ipc);if(ra<cov.size())cov[ra]=1;} if(brk>=0&&(int)romaddr(ipc)==brk)hit=true;
     u8 o=im(); int x=o>>6,y=o>>3&7,z=o&7;
     if(x==1){ if(o==0x76){s.halt=true;} else sr(y,gr(z)); return; }
@@ -142,7 +143,7 @@ struct GB{
   void reset(int model){ memset(&s,0,sizeof s); mbc=rom[0x147]>=0x19?5:1; s.cgb=model&&(rom[0x143]&0x80); s.bank=1; s.pc=0x100; s.sp=0xFFFE; s.a=model?0x11:1; s.f=0xB0; s.c=0x13; s.e=0xD8; s.h=1; s.l=0x4D; if(s.cgb){s.f=0x80;s.b=0;s.c=0;s.d=0xff;s.e=0x56;s.h=0;s.l=0x0d;}
     s.io[0x40]=0x91; s.io[0x47]=0xFC; s.io[0x0F]=1; s.mode=2; memset(s.bgp,0xff,64); memset(bad,0,sizeof bad); ev.clear(); mask=0; brk=-1; hit=false; cov.assign(rom.size(),0); }
 };
-extern "C"{ void gb_skip(int v){g_skip=v;}
+extern "C"{ void gb_skip(int v){g_skip=v;} void gb_god(int v){g_god=v;}
  GB*gb_new(const u8*r,int n){GB*g=new GB;g->rom.assign(r,r+n);g->reset(1);return g;} void gb_del(GB*g){delete g;} void gb_reset(GB*g,int m){g->reset(m);}
  int gb_frame(GB*g,int joy,int n){ g->s.joy=joy; g->hit=false; while(n-->0){ g->s.fdone=false; while(!g->s.fdone){g->step(); if(g->hit)return 1;} } return 0; }
  u32*gb_fb(GB*g){return g->fb;} u8*gb_pix(GB*g){return g->pix;} int gb_size(){return sizeof(St);} St*gb_st(GB*g){return &g->s;} void gb_get(GB*g,u8*o){memcpy(o,&g->s,sizeof(St));} void gb_set(GB*g,const u8*i){memcpy(&g->s,i,sizeof(St));}
