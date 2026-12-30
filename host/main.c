@@ -741,6 +741,17 @@ static void ui_step(void) {
     else if (!strncmp(t, "shot:", 5)) { int w, h; SDL_GetRendererOutputSize(ren, &w, &h); uint32_t *p = malloc((size_t)w * h * 4); show(); SDL_RenderReadPixels(ren, NULL, SDL_PIXELFORMAT_ARGB8888, p, w * 4); ppm(t + 5, p, w, h); free(p); }
 }
 
+/* Windows: on some PCs waiting for the screen takes 0.3 s a picture (Intel UHD, driver of 2020, 2026-12-30). After three such pictures in a row it is not waited for any more:
+   the loop keeps the time by its own clock anyway. */
+static void show_now(void) {
+    Uint32 t = SDL_GetTicks(); show(); SDL_RenderPresent(ren);
+#ifdef _WIN32
+    static int slow; slow = SDL_GetTicks() - t > 60 ? slow + 1 : 0;
+    if (slow == 3) { slow = 0; SDL_RenderSetVSync(ren, 0); }
+#else
+    (void)t;
+#endif
+}
 int main(int argc, char **argv) {
     const char *v, *script = opt(argc, argv, "--script"), *w = opt(argc, argv, "--wav");
     if (flag(argc, argv, "--version")) { puts(GAME " " GQ_VERSION); return 0; }
@@ -787,7 +798,7 @@ int main(int argc, char **argv) {
             if (SDL_GetTicks() - kept > 30000) { keep_place(); kept = SDL_GetTicks(); }
         }
         was_menu = menu != 0;
-        if (drew || menu || !running) { show(); SDL_RenderPresent(ren); if (menu) SDL_Delay(8); }
+        if (drew || menu || !running) { show_now(); if (menu) SDL_Delay(8); }
         else SDL_Delay(1);
     }
     keep_place(); cfg_save();
