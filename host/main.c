@@ -536,7 +536,7 @@ static void ppm(const char *name, const uint32_t *px, int w, int h) {
 static const char *opt(int c, char **v, const char *n) { for (int i = 1; i + 1 < c; i++) if (!strcmp(v[i], n)) return v[i + 1]; return NULL; }
 static int flag(int c, char **v, const char *n) { for (int i = 1; i < c; i++) if (!strcmp(v[i], n)) return 1; return 0; }
 static unsigned buttons_named(const char *s) { unsigned h = 0; for (int i = 0; i < B_COUNT; i++) { const char *p = s; size_t n = strlen(BKEY[i]); while ((p = strstr(p, BKEY[i]))) { if ((p == s || p[-1] == '+') && (p[n] == 0 || p[n] == '+' || p[n] == '\n' || p[n] == '\r')) h |= 1u << i; p++; } } return h; }
-/* script lines: "RUN n buttons" | "SHOT file" | "WARP kind number half" | "SAVE file" | "LOAD file" | "UNTIL address value n buttons" | "SCENE" | "HASH" */
+/* script lines: "RUN n buttons" | "SHOT file" | "WARP kind number half" | "SAVE file" | "LOAD file" | "UNTIL address value n buttons" | "SCENE" | "HASH" | "DX 0 or 1" */
 static int headless(const char *script) {
     if (!core_start(rom, sample)) return 1;
     FILE *f = strcmp(script, "-") ? fopen(script, "r") : stdin; char l[300], a[256], b[64]; long frames = 0; int n, x, y;
@@ -566,6 +566,7 @@ static int headless(const char *script) {
             static uint8_t g[160 * 144]; for (int i = 0; i < 160 * 144; i++) g[i] = pic[i] & 255;
             printf("%08X %08X %u %04x\n", crc32_of(gb->wram, 0x2000), crc32_of(g, sizeof g), gb->cycles, gb->pc);
         }
+        else if (sscanf(l, "DX %d", &x) == 1) { gq_dx_on = x; gq_color_refresh(); }
         else if (!strncmp(l, "GOD", 3)) printf("god hits %ld backs %ld restarts %ld\n", core_god_hits, core_god_backs, core_god_restarts);
         else if (!strncmp(l, "HASH", 4)) printf("hash %08X %08X\n", crc32_of(((GBPPU *)gb->ppu)->rgb_framebuffer, sizeof pic), crc32_of(gb->wram, 0x2000));
         fflush(stdout);

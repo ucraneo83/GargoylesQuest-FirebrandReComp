@@ -7,8 +7,11 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@
-                     Timing now as on the Game Boy, loading times included. God mode
-                     for testing. Saves of the builds before still work.
+                     Takes the DX patch of build 25 too (0.3.0 refused it: no blue
+                     wings). The field with the crater in the story in its right
+                     colours. Saves of the builds before still work.
+  0.3.0   2026-12-29   Steam Deck / Linux B0B9C1A0, Windows 89F5080B. Timing as on
+                     the Game Boy, loading times included. God mode for testing.
   0.2.0   2026-12-29   Steam Deck / Linux 33B01498, Windows B4BEA7CF. Firebrand's blue
                      wings and DX's redrawn scenery, from your ROM and the DX patch.
   0.1.0   2026-12-29   Steam Deck / Linux 41D06E65, Windows A640CB12. First build.
@@ -18,10 +21,10 @@ THE ROM
   The DX version (.gbc) is not the right file: the program makes the colours.
 
 BLUE WINGS AND REDRAWN SCENERY (optional)
-  Put the patch of Gargoyle's Quest DX, gargoyles-quest-dx.ips (build 24), beside
-  your ROM; do not apply it. It is on
+  Put the patch of Gargoyle's Quest DX, gargoyles-quest-dx.ips (build 25 or
+  24), beside your ROM; do not apply it. It is on
   https://github.com/ucraneo83/Gargoyles-Quest-DX/releases
-  A finished DX file (.gbc, CRC32 E0738438) beside the ROM works too. The start
+  A finished DX file (.gbc) of these builds beside the ROM works too. The start
   screen says "DX pictures: yes" when it was found. Without it the game has the
   DX colours but the original's drawings. Settings > Picture turns it off.
 
@@ -65,9 +68,10 @@ GOD MODE (for testing)
   it was made.
 
 KNOWN LIMITS
-  - Not yet run on a real Steam Deck, and not played from start to end.
+  - Played from start to end by a script, with God mode on. Not yet played by a
+    person, and not yet run on a real Steam Deck or on Windows.
   - DX's autosave is not in here; this program keeps your place itself.
-  - DX patches of other builds than 24 are not accepted.
+  - DX patches of other builds than 24 and 25 are not accepted.
   - Other versions of the ROM (Japan) are not supported.
 
 CREDITS

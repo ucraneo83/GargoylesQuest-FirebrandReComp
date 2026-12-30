@@ -43,7 +43,9 @@ int core_dx(const char *path, const uint8_t *rom) {
         }
         if (end != GQ_DX_SIZE) return 2;
     }
-    if (crc32_of(out, GQ_DX_SIZE) != GQ_DX_CRC) return 2;
+    static const uint32_t known[] = GQ_DX_BUILDS; uint32_t crc = crc32_of(out, GQ_DX_SIZE); size_t k = 0;
+    while (k < sizeof known / sizeof *known && known[k] != crc) k++;
+    if (k == sizeof known / sizeof *known) return 2;
     memcpy(image, out, sizeof image); gq_dx_set(image); return 0;
 }
 int core_start(const uint8_t *rom, void (*sample)(GBContext *, int16_t, int16_t)) {

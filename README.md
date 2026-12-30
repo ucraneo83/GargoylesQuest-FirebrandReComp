@@ -26,6 +26,7 @@ ROM: Gargoyle's Quest (USA, Europe), 131,072 bytes, CRC32 `0030E61F`. Player's g
     python3 tools/pack.py ROM                   # both packages in dist/
 
 The reference core for `lockstep.py` and `clock.py` is in `tests/core` (from Gargoyle's Quest DX, MIT); build it there with
-`g++ -O2 -shared -fPIC -w -o gbcore.so gb.cpp`. `play/` plays the game by script on that core.
+`g++ -O2 -shared -fPIC -w -o gbcore.so gb.cpp`. `play/` plays the whole game by script on that core
+(`run.py`), and `play/replay.py` gives the same buttons to the program from power-on and compares memory and picture after every press.
 
 Credits and licences: [CREDITS.md](CREDITS.md), [LICENSE](LICENSE). What this project adds was built with Claude, from Anthropic, under the maintainer's supervision.

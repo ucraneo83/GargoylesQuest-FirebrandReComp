@@ -186,7 +186,7 @@ uint32_t gq_color_bg(GBContext *ctx, int slot, uint8_t raw, uint8_t bgp, int win
     const uint32_t *p = GQ_BG_SETS[set][cls];
     if (bgp == 0x93 && set == GQ_SET_TITLE) p = GQ_FLASH[cls];
     if (cls == 3 && (S.scene == 0x0F || S.scene == 0x10)) p = GQ_LAVA;
-    if (cls == 1 && shade == 0 && !step && (S.scene == 8 || S.scene == 9)) return 0xFF000000u;
+    if (cls == 1 && shade == 0 && (S.scene == 8 || S.scene == 9)) return lighter(GQ_BG_SETS[set][0][0], step);      /* over the sinking sand: as the cave around it, in a fade too */
     if (cls == 5 && place && !window) {
         int col = (cam_x + x) >> 4 & 255, row = (cam_y + y) >> 4 & 255;
         for (int i = place->first; i < place->first + place->count; i++)
