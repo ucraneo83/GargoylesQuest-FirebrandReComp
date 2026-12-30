@@ -38,7 +38,7 @@ def stage(kind, files):
     shutil.copy("LICENSE", d + "/licenses/LICENSE.txt"); shutil.copy("runtime/LICENSE-gb-recompiled.txt", d + "/licenses/"); shutil.copy("CREDITS.md", d + "/licenses/"); shutil.copy("LICENSE-GargoylesQuestDX.txt", d + "/licenses/")
     if kind == "Windows": shutil.copy(SDL + "/share/licenses/SDL2/LICENSE.txt", d + "/licenses/LICENSE-SDL2.txt")
     for r, _, fs in os.walk(d):
-        for f in fs: assert not re.search(r"\.(gbc?|sav|state|ini)$", f) and os.path.getsize(os.path.join(r, f)) != len(ROM), f
+        for f in fs: assert not re.search(r"\.(gbc?|sav|state|ini)$", f) and crc(os.path.join(r, f)) != "0030E61F", f
     return d
 a = stage("SteamDeck", [("build-rc/" + G, G)]); os.chmod(a + "/" + G, 0o755)
 b = stage("Windows", [("build-win/%s.exe" % G, G + ".exe"), (SDL + "/bin/SDL2.dll", "SDL2.dll")])
