@@ -33,5 +33,6 @@ The reference core for `lockstep.py` and `clock.py` is in `tests/core` (from Gar
 (`run.py`), and `play/replay.py` gives the same buttons to the program from power-on and compares memory and picture after every press.
 `play/whole.py` does it with the DX pictures and reduced flashing, tries save places in a new run and pits with God mode, and counts flashes;
 `play/sound.py` compares the sound with mGBA.
+`tests/pad.py` works the real menu with a virtual controller; `android/test/run.sh` tests the choosing of files, `android/emulator_test.py` the app on an emulator.
 
 Credits and licences: [CREDITS.md](CREDITS.md), [LICENSE](LICENSE). What this project adds was built with Claude, from Anthropic, under the maintainer's supervision.

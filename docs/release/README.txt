@@ -51,14 +51,16 @@ WINDOWS
 ANDROID (6.0 or newer)
   1. Copy GargoylesQuest-Android.apk to the device and open it. Android asks once
      whether files from that app (browser, file manager) may be installed.
-  2. Start the game, tap "Choose the ROM" and pick your ROM, as it is or in a zip.
-     The DX patch can be picked with it, or lie in the same zip, or later under "Choose another file".
+  2. Start the game, tap "Choose the ROM" and pick your ROM, as it is or in a
+     zip. The DX patch can be picked with it, lie in the same zip, or be added
+     later under "Choose another file".
+  Controllers (Bluetooth or USB) work at once, in the game and in the menu; every
+  button can be changed: Settings > Controls > Controller.
   Buttons on the screen, lying or standing: cross, A, B, SEL, START, >> (fast
-  forward), = (settings). They go away while a controller is used: Bluetooth or
-  USB controllers work at once, in the game and in the menu, and every button can
-  be changed (Settings > Controls > Controller). Clearness and size of the buttons
-  on the screen: Settings > Controls. In the menu, tap a line; for a volume or a size tap
-  its left half for less, its right half for more. Back opens and closes the menu.
+  forward), = (settings). They go away while a controller is used. How clear and
+  how large they are: Settings > Controls. In the menu, tap a line; for a volume
+  or a size tap its left half for less, its right half for more. Back opens and
+  closes the menu.
   Your place is kept when you leave the app. If you uninstall it, your saves go.
   The app asks for no permissions and does not go online.
   This version HAS NOT BEEN RUN ON AN ANDROID DEVICE YET.

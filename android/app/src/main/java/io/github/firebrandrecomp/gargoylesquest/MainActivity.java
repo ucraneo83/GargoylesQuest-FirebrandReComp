@@ -47,7 +47,7 @@ public class MainActivity extends SDLActivity {
         new Thread(() -> {
             Chosen c2 = new Chosen(); boolean read = false;
             for (Uri u : all) try (InputStream s = getContentResolver().openInputStream(u)) { if (s != null) { c2.add(s); read = true; } } catch (Exception e) { Log.w("GargoylesQuest", e); }
-            if (!read) { runOnUiThread(() -> Toast.makeText(this, "The file cannot be read", Toast.LENGTH_LONG).show()); return; }
+            if (!read && c2.rom == null && c2.patch == null && c2.done == null) { runOnUiThread(() -> Toast.makeText(this, "The file cannot be read", Toast.LENGTH_LONG).show()); return; }
             boolean dx = c2.patch != null || c2.done != null;
             if (c2.rom != null) hand(c2.rom, "chosen.gb"); else if (!dx) hand(c2.other, "chosen.gb");       /* the ROM first: the patch needs it; not the ROM: the program says so */
             if (c2.patch != null) hand(c2.patch, "chosen.ips"); if (c2.done != null) hand(c2.done, "chosen.gbc");
