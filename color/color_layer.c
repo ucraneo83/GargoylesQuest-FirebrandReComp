@@ -87,6 +87,7 @@ static void redrawn(int set) {
     bank1_set = set;
 }
 
+static int hero_tile(uint32_t n) { for (int i = 0; i < (int)(sizeof HERO_RED / sizeof *HERO_RED); i++) if (HERO_RED[i].tile == n) return 1; return 0; }
 static void classes(void) {
     int set = GQ_SCENE_SET[S.scene & 0xFF], sc = S.scene;
     for (int s = 0; s < 384; s++) {
@@ -112,7 +113,7 @@ static void classes(void) {
             else if (set == GQ_SET_CAVE) { if (in(a, 0x1a6c0, 0x40)) b = 6; }
             else if (set == GQ_SET_TOWN || set == GQ_SET_ROOM || set == GQ_SET_DEN) { if (sc < 0x37 && in(a, 0x198c0, 0x40)) b = 4; }
         }
-        if ((o == 9 || o == 15) && t > 0x1C000 && t <= 0x1C900) o = 1;      /* Firebrand is all red (user, 2026-12-30): color/hero_red.h instead of DX's blue wings */
+        if ((o == 9 || o == 15) && t > 0x1C000 && t <= 0x1C900 && hero_tile(0x40 + (t - 1 - 0x1C000) / 16)) o = 1;      /* Firebrand is all red (user, 2026-12-30): color/hero_red.h instead of DX's blue wings; the urn's tiles lie among his and keep DX's drawing */
         bgc[s] = (uint8_t)b; obc[s] = (uint8_t)o;
     }
     if (S.cast && sc == 0) bgc[0xD0] = bgc[0xD1] = 0;               /* D and E of FIREBRAND in the ending */

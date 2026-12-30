@@ -7,6 +7,10 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
+                     The urn and other things to pick up have their dark red
+                     outline again (light by mistake in 0.4.9).
+  0.4.9   2026-12-30   Steam Deck / Linux 74958B41, Windows 0A4D94D7, Android
+                     302D340D.
                      Firebrand is all red again, wings too: the original drawing,
                      but without the light line round him. Saves of the builds
                      before work. Windows: on some PCs the game and its
