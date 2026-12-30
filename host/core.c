@@ -4,6 +4,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 uint8_t g_joypad_buttons = 0xFF, g_joypad_dpad = 0xFF;
 GBContext *gb;
 extern uint32_t gq_off;
@@ -131,6 +135,14 @@ static void get(const uint8_t *q) {
 #undef X
     gq_color_state_set(q);
 }
+/* a finished new file takes the old one's place in one step: there is no moment without either */
+int core_swap_in(const char *tmp, const char *path) {
+#ifdef _WIN32
+    return MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING) != 0;
+#else
+    return rename(tmp, path) == 0;
+#endif
+}
 int core_save(const char *path) {
     size_t n = total(); uint8_t *b = calloc(1, n);
     if (!b) return 0;
@@ -141,10 +153,7 @@ int core_save(const char *path) {
     if (f) { ok = fwrite(b, 1, n, f) == n; ok &= fclose(f) == 0; }
     free(b);
     if (!ok) { remove(tmp); return 0; }
-#ifdef _WIN32
-    remove(path);
-#endif
-    return rename(tmp, path) == 0;
+    return core_swap_in(tmp, path);
 }
 int core_load(const char *path) {
     size_t n = total(); uint8_t *b = malloc(n + 1); Head h, w = head(); int ok = 0;

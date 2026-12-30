@@ -61,11 +61,13 @@ static const struct { const char *name; int *v, lo, hi; } OPT[] = {
     {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}};
 static int touch_on = ANDROID_APP, touch_shown = 1;      /* a screen with buttons on it; they go away while a controller is used */
 static void cfg_save(void) {
-    char p[1100]; path_of(p, sizeof p, "settings.ini"); FILE *f = fopen(p, "w");
+    char p[1100], t[1100]; path_of(p, sizeof p, "settings.ini"); path_of(t, sizeof t, "settings.ini.new"); FILE *f = fopen(t, "w");      /* written aside first: a full disk never empties the old one */
     if (!f) return;
     for (int i = 0; i < COUNT(OPT); i++) fprintf(f, "%s=%d\n", OPT[i].name, *OPT[i].v);
     for (int i = 0; i < KEYS; i++) fprintf(f, "key_%s=%d\npad_%s=%d\n", i < B_COUNT ? BKEY[i] : "fast", cfg.key[i], i < B_COUNT ? BKEY[i] : "fast", cfg.pad[i]);
-    fprintf(f, "rom=%s\n", cfg.rom); fclose(f);
+    fprintf(f, "rom=%s\n", cfg.rom);
+    int ok = !ferror(f); ok &= fclose(f) == 0;
+    if (!ok || !core_swap_in(t, p)) remove(t);
 }
 static void cfg_load(void) {
     char p[1100], l[1200]; path_of(p, sizeof p, "settings.ini"); FILE *f = fopen(p, "r");

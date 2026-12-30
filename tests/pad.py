@@ -28,6 +28,10 @@ r = run(start, go, c, tap(B) * 3, ["wait:10"], *[ask(b) for b in new])
 ok("while a button is chosen the line stays where it is", [x[3] for x in r[:8]] == list(range(8)))
 ok("all eight buttons changed", len(r) == 16 and [x[0] for x in r[8:]] == [1 << i for i in range(8)])
 s = dict(l.strip().split("=", 1) for l in open(d + "/settings.ini") if "=" in l); ok("written to the settings", [int(s["pad_" + n]) for n in NAME] == new)
+# a full disk while the settings are written: the old ones stay
+if os.path.exists("/dev/full"):
+    old = open(d + "/settings.ini").read(); os.symlink("/dev/full", d + "/settings.ini.new"); run(start)
+    ok("a full disk leaves the settings as they were", open(d + "/settings.ini").read() == old and not os.path.lexists(d + "/settings.ini.new"))
 os.remove(d + "/resume.state"); r = run(start, *[ask(b) for b in new]); ok("still so after the next start", [x[0] for x in r] == [1 << i for i in range(8)])
 if bad: print(r)
 shutil.rmtree(d); print("OK" if not bad else "NOT OK"); sys.exit(bool(bad))

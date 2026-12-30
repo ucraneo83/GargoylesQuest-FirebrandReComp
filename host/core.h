@@ -24,5 +24,6 @@ uint32_t core_frame(void);                 /* one picture; returns the clock tic
 extern int gq_god; extern long core_god_hits, core_god_backs, core_god_restarts;      /* counted for the tests */
 void core_god_clear(void);                 /* forget the safe moments */
 int  core_save(const char *path);          /* 1 = done */
+int  core_swap_in(const char *tmp, const char *path);      /* the finished file tmp becomes path, in one step; 1 = done */
 int  core_load(const char *path);
 #endif
