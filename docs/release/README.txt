@@ -10,7 +10,7 @@ BUILDS (newest first)
                      Menus with the pages and words of all our programs (the
                      right stick alone does not open them any more): twelve
                      save slots, each with a picture; Quit game asks once more;
-                     window size; a MENU button on the phone; the start screen
+                     window size; MENU at the top left on the phone; the start screen
                      can be skipped (back again: Game options). New: Controls,
                      Menu accepts swaps the two buttons that say OK and back in
                      the menus (at first A/Cross: OK, B/Circle: back). The

@@ -19,7 +19,7 @@ void touch_layout(int w, int h, int size, SDL_Rect *area) {
         int bx = w - (cx > c + edge ? cx : c + edge);
         spot[S_A] = (Spot){bx + k * 10 / 100, h * 52 / 100, k * 10 / 100}; spot[S_B] = (Spot){bx - k * 10 / 100, h * 66 / 100, k * 10 / 100};
         spot[S_SELECT] = (Spot){cross_.x, h - k * 9 / 100, k * 6 / 100, k * 7 / 100}; spot[S_START] = (Spot){bx, h - k * 9 / 100, k * 6 / 100, k * 7 / 100};
-        spot[S_FAST] = (Spot){k * 9 / 100 + edge, k * 9 / 100, k * 6 / 100}; spot[S_MENU] = (Spot){w - k * 14 / 100 - edge, k * 9 / 100, k * 6 / 100, k * 7 / 100};
+        spot[S_MENU] = (Spot){k * 14 / 100 + edge, k * 9 / 100, k * 6 / 100, k * 7 / 100}; spot[S_FAST] = (Spot){w - k * 9 / 100 - edge, k * 9 / 100, k * 6 / 100};      /* MENU at the top left in all our games (user, 2026-12-30) */
     } else {                    /* standing: the picture above, the buttons below */
         int ph = w * 9 / 10, least = w * 70 / 100; if (ph > h - least) ph = h - least;      /* a nearly square tablet: a smaller picture, so that the buttons stay large enough */
         int top = h > ph * 2 ? h / 20 : 0, below = top + ph, room = h - below;
@@ -29,7 +29,7 @@ void touch_layout(int w, int h, int size, SDL_Rect *area) {
         int y = below + room * 52 / 100;
         cross_ = (Spot){w * 27 / 100, y, k * 21 / 100}; spot[S_A] = (Spot){w * 84 / 100, y - k * 7 / 100, k * 10 / 100}; spot[S_B] = (Spot){w * 63 / 100, y + k * 7 / 100, k * 10 / 100};
         spot[S_SELECT] = (Spot){w * 32 / 100, h - k * 10 / 100, k * 6 / 100, k * 7 / 100}; spot[S_START] = (Spot){w * 68 / 100, h - k * 10 / 100, k * 6 / 100, k * 7 / 100};
-        spot[S_FAST] = (Spot){k * 9 / 100 + edge, below + k * 9 / 100, k * 6 / 100}; spot[S_MENU] = (Spot){w - k * 14 / 100 - edge, below + k * 9 / 100, k * 6 / 100, k * 7 / 100};
+        spot[S_MENU] = (Spot){k * 14 / 100 + edge, below + k * 9 / 100, k * 6 / 100, k * 7 / 100}; spot[S_FAST] = (Spot){w - k * 9 / 100 - edge, below + k * 9 / 100, k * 6 / 100};
     }
 }
 static double away(Spot s, int x, int y) { int d = abs(x - s.x) - s.l; return hypot(d > 0 ? d : 0, y - s.y) / (s.r ? s.r : 1); }
