@@ -7,9 +7,13 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     New: Controls, Menu accepts. It swaps the two buttons that
-                     say OK and back in the menus (at first A/Cross: OK,
-                     B/Circle: back). The game's own buttons stay as they are.
+                     Menus with the pages and words of all our programs: twelve
+                     save slots, each with a picture; Quit game asks once more;
+                     window size; a MENU button on the phone. New: Controls,
+                     Menu accepts swaps the two buttons that say OK and back in
+                     the menus (at first A/Cross: OK, B/Circle: back). The
+                     game's own buttons stay as they are, and earlier saves
+                     are still there: slots 1 to 4.
   0.4.10  2026-12-30   Steam Deck / Linux 82C269CC, Windows 369281DE, Android
                      44F3698E.
                      The urn and other things to pick up have their dark red
@@ -106,12 +110,12 @@ WINDOWS
 ANDROID (6.0 or newer)
   1. Copy GargoylesQuest-Android.apk to the device and open it. Android asks once
      whether files from that app (browser, file manager) may be installed.
-  2. Start the game, tap "Choose the ROM" and pick your ROM, as it is or in a
+  2. Start the game, tap "Choose ROM" and pick your ROM, as it is or in a
      zip.
   Controllers (Bluetooth or USB) work at once, in the game and in the menu; every
   button can be changed: Settings > Controls > Controller.
   Buttons on the screen, lying or standing: cross, A, B, SELECT, START, >> (fast
-  forward), = (settings). They go away while a controller is used. How clear and
+  forward), MENU. They go away while a controller is used. How clear and
   how large they are: Settings > Controls. In the menu, tap a line; for a volume
   or a size tap its left half for less, its right half for more. Back opens and
   closes the menu.
@@ -131,14 +135,14 @@ CONTROLS (all can be changed: Settings > Controls)
   In the menus       A/Cross: OK            Enter: OK
                      B/Circle: back         Esc: back
                      (to swap them: Controls, Menu accepts)
-  Save, load place 1                        F5, F8
+  Save, load slot 1                         F5, F8
   Full screen                               F11
 
 SAVING
-  Save anywhere: Settings > Save states, four places. Your place is also kept by
-  itself every 30 seconds and when you quit: choose Continue next time. If you
-  start from the title instead, that place stays under Save states: Load
-  before the last start.
+  Save anywhere: Settings > Save states, twelve slots, each with a picture. Your
+  place is also kept by itself every 30 seconds and when you quit: choose
+  Continue next time. If you choose Play instead, that place stays under Save
+  states, slot Last.
   Saves are files beside the program. A later version may not be able to load
   them (it says so); the game's own passwords always stay valid.
 

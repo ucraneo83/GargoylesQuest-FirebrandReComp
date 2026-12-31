@@ -5,7 +5,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
-typedef struct { int x, y, r, l; } Spot;      /* l: SELECT and START are longer than round, by this much to each side */
+typedef struct { int x, y, r, l; } Spot;      /* l: SELECT, START and MENU are longer than round, by this much to each side */
 static Spot cross_, spot[6];                    /* A, B, Select, Start, menu, fast */
 enum { S_A, S_B, S_SELECT, S_START, S_MENU, S_FAST, SPOTS };
 static struct { SDL_FingerID id; int on, x, y; } f[10];
@@ -19,7 +19,7 @@ void touch_layout(int w, int h, int size, SDL_Rect *area) {
         int bx = w - (cx > c + edge ? cx : c + edge);
         spot[S_A] = (Spot){bx + k * 10 / 100, h * 52 / 100, k * 10 / 100}; spot[S_B] = (Spot){bx - k * 10 / 100, h * 66 / 100, k * 10 / 100};
         spot[S_SELECT] = (Spot){cross_.x, h - k * 9 / 100, k * 6 / 100, k * 7 / 100}; spot[S_START] = (Spot){bx, h - k * 9 / 100, k * 6 / 100, k * 7 / 100};
-        spot[S_FAST] = (Spot){k * 9 / 100 + edge, k * 9 / 100, k * 6 / 100}; spot[S_MENU] = (Spot){w - k * 9 / 100 - edge, k * 9 / 100, k * 6 / 100};
+        spot[S_FAST] = (Spot){k * 9 / 100 + edge, k * 9 / 100, k * 6 / 100}; spot[S_MENU] = (Spot){w - k * 14 / 100 - edge, k * 9 / 100, k * 6 / 100, k * 7 / 100};
     } else {                    /* standing: the picture above, the buttons below */
         int ph = w * 9 / 10, least = w * 70 / 100; if (ph > h - least) ph = h - least;      /* a nearly square tablet: a smaller picture, so that the buttons stay large enough */
         int top = h > ph * 2 ? h / 20 : 0, below = top + ph, room = h - below;
@@ -29,7 +29,7 @@ void touch_layout(int w, int h, int size, SDL_Rect *area) {
         int y = below + room * 52 / 100;
         cross_ = (Spot){w * 27 / 100, y, k * 21 / 100}; spot[S_A] = (Spot){w * 84 / 100, y - k * 7 / 100, k * 10 / 100}; spot[S_B] = (Spot){w * 63 / 100, y + k * 7 / 100, k * 10 / 100};
         spot[S_SELECT] = (Spot){w * 32 / 100, h - k * 10 / 100, k * 6 / 100, k * 7 / 100}; spot[S_START] = (Spot){w * 68 / 100, h - k * 10 / 100, k * 6 / 100, k * 7 / 100};
-        spot[S_FAST] = (Spot){k * 9 / 100 + edge, below + k * 9 / 100, k * 6 / 100}; spot[S_MENU] = (Spot){w - k * 9 / 100 - edge, below + k * 9 / 100, k * 6 / 100};
+        spot[S_FAST] = (Spot){k * 9 / 100 + edge, below + k * 9 / 100, k * 6 / 100}; spot[S_MENU] = (Spot){w - k * 14 / 100 - edge, below + k * 9 / 100, k * 6 / 100, k * 7 / 100};
     }
 }
 static double away(Spot s, int x, int y) { int d = abs(x - s.x) - s.l; return hypot(d > 0 ? d : 0, y - s.y) / (s.r ? s.r : 1); }
@@ -67,7 +67,7 @@ static void disc(SDL_Renderer *r, SDL_Texture *t, Spot s, uint32_t c, int alpha)
     SDL_RenderCopy(r, t, &a, &qa); SDL_RenderCopy(r, t, &m, &qm); SDL_RenderCopy(r, t, &b, &qb);
 }
 static void letters(SDL_Renderer *r, Spot s, const char *t, int alpha) {
-    int n = (int)strlen(t), z = s.l ? (s.r + s.l) * 2 / (6 * 6 + 6) : s.r * 2 / (n * 6 + 3); if (z < 1) z = 1;      /* SELECT and START in letters of one size */
+    int n = (int)strlen(t), z = s.l ? (s.r + s.l) * 2 / (6 * 6 + 6) : s.r * 2 / (n * 6 + 3); if (z < 1) z = 1;      /* SELECT, START and MENU in letters of one size */
     int x = s.x - (n * 6 - 1) * z / 2, y = s.y - 7 * z / 2; SDL_SetRenderDrawColor(r, 255, 255, 255, (Uint8)alpha);
     for (; *t; t++, x += 6 * z) for (int i = 0; i < 5; i++) for (int j = 0; j < 7; j++) if (FONT5[*t - 32][i] >> j & 1) { SDL_Rect q = {x + i * z, y + j * z, z, z}; SDL_RenderFillRect(r, &q); }
 }
@@ -82,7 +82,7 @@ void touch_draw(SDL_Renderer *r, int opacity) {
         SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND); SDL_SetTextureScaleMode(t, SDL_ScaleModeLinear);
     }
     int fast, a = opacity * 255 / 100; unsigned h = touch_held(&fast); SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    static const char *name[SPOTS] = {"A", "B", "SELECT", "START", "=", ">>"}; static const int bit[SPOTS] = {B_A, B_B, B_SELECT, B_START, -1, -1};
+    static const char *name[SPOTS] = {"A", "B", "SELECT", "START", "MENU", ">>"}; static const int bit[SPOTS] = {B_A, B_B, B_SELECT, B_START, -1, -1};
     disc(r, t, cross_, 0x605860, a);
     static const int way[4][3] = {{0, -1, B_UP}, {0, 1, B_DOWN}, {-1, 0, B_LEFT}, {1, 0, B_RIGHT}};
     for (int i = 0; i < 4; i++) {               /* four arms with a small arrow made of lines */

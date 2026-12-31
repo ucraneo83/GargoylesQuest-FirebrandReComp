@@ -3,7 +3,7 @@
 import sys, os, subprocess, tempfile, shutil, random
 prog, rom = map(os.path.abspath, sys.argv[1:3]); env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software"); d = tempfile.mkdtemp(); bad = 0
 A, B, X, Y, BACK, START, L3, R3, L1, R1, UP, DOWN, LEFT, RIGHT = 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14
-NAME = ["a", "b", "select", "start", "right", "left", "up", "down"]
+NAME = ["up", "down", "left", "right", "select", "start", "a", "b"]; BIT = [1 << i for i in (6, 7, 5, 4, 2, 3, 0, 1)]      # the lines of the page, and the game's buttons
 OK, NO = A, B          # in the menus: the lower button accepts, the right one goes back
 def tap(b, w=8): return ["vb:%d:1" % b, "wait:%d" % w, "vb:%d:0" % b, "wait:%d" % w]
 def ask(b): return ["vb:%d:1" % b, "wait:6", "held", "vb:%d:0" % b, "wait:6"]
@@ -27,7 +27,7 @@ go = tap(R3) + tap(DOWN) * 3 + tap(OK) + tap(DOWN) + tap(OK); c = []
 for i, b in enumerate(new): c += tap(OK) + ["wait:6"] + tap(b) + ["held"] + tap(DOWN)
 r = run(start, go, c, tap(NO) * 3, ["wait:10"], *[ask(b) for b in new])
 ok("while a button is chosen the line stays where it is", [x[3] for x in r[:8]] == list(range(8)))
-ok("all eight buttons changed", len(r) == 16 and [x[0] for x in r[8:]] == [1 << i for i in range(8)])
+ok("all eight buttons changed", len(r) == 16 and [x[0] for x in r[8:]] == BIT)
 s = dict(l.strip().split("=", 1) for l in open(d + "/settings.ini") if "=" in l); ok("written to the settings", [int(s["pad_" + n]) for n in NAME] == new)
 # a full disk while the settings are written: the old ones stay
 if os.path.exists("/dev/full"):
@@ -47,7 +47,7 @@ os.remove(d + "/resume.state"); W = ["wait:20"]
 r = run(start, tap(R3), W, ["key:Down"] + V(32000, 0, 6) + V(0, 0, 6), W, H, V(32000, 0, 3) + ["key:Down", "wait:4"] + V(0, 0, 6), W, H, tap(DOWN, 1) + ["key:Down"], W, H,
         ["vb:%d:1" % OK, "key:Return", "wait:4", "vb:%d:0" % OK], W, H, ["key:Escape", "vb:%d:1" % NO, "wait:4", "vb:%d:0" % NO], W, H, ["vb:%d:1" % NO, "wait:2", "key:Escape", "vb:%d:0" % NO], W, H)
 ok("sent as keys as well, a push or a button still counts once", [x[3] for x in r[:3]] == [1, 2, 3] and [x[2] for x in r[:3]] == [1, 1, 1] and r[3][2] not in (0, 1) and r[4][2] == 1 and r[5][2] == 0)
-os.remove(d + "/resume.state"); r = run(start, *[ask(b) for b in new]); ok("still so after the next start", [x[0] for x in r] == [1 << i for i in range(8)])
+os.remove(d + "/resume.state"); r = run(start, *[ask(b) for b in new]); ok("still so after the next start", [x[0] for x in r] == BIT)
 # the standard menu: order, the volume in the hub, Back, standard buttons
 os.remove(d + "/resume.state") if os.path.exists(d + "/resume.state") else None; SET = lambda: dict(l.strip().split("=", 1) for l in open(d + "/settings.ini") if "=" in l)
 v0 = int(SET()["volume"]); r = run(start, tap(R3), tap(DOWN), tap(DOWN), tap(LEFT), tap(LEFT), H, tap(DOWN), tap(OK), H, tap(UP), H, tap(OK), H, tap(OK), tap(DOWN), tap(OK), tap(UP), tap(UP), H, tap(OK), tap(DOWN), H, tap(OK), H, tap(UP), tap(UP), H)
@@ -65,6 +65,14 @@ q = tempfile.mkdtemp(); subprocess.run([prog, "--script", "-", "--rom", rom, "--
 for old in ("", "dx_pictures=0\ncolor=0\n"):
     open(q + "/settings.ini", "w").write(old); subprocess.run([prog, "--rom", rom, "--data-dir", q, "--window", "320x288", "--ui", "wait:10,ok,wait:20,key:F8," % () + ",".join("wait:4,shot:%s/p%d.ppm" % (q, z) for z in range(8)) + ",quit"], env=env, capture_output=True, timeout=60); f = open(q + "/p7.ppm", "rb").read(); P2.append((f.count(b"\xff\x84\x73"), f.count(b"\x5a\x73\x9c")))       # his light red dots (more of them without DX: the light line round him) and blue ones; the fires move by the clock
 ok("DX is one look: an old 'DX pictures: Off' is ignored", P2[0] == P2[1] and P2[0][0] > 100 and P2[0][1] == 0 and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
+# the save slots: twelve, with a picture; Reset and Quit ask first
+q = tempfile.mkdtemp(); keep, d = d, q; page = tap(OK) + ["wait:40"] + tap(R3) + tap(DOWN) * 5 + tap(OK)
+r1 = run(page, tap(RIGHT), tap(RIGHT), tap(DOWN), tap(OK), ["wait:4"], tap(UP), tap(LEFT) * 4, tap(DOWN), tap(OK), ["wait:4"], tap(DOWN), tap(OK), ["wait:4"], H)
+f = sorted(x for x in os.listdir(q) if x.startswith("slot")); m = os.stat(q + "/slot3.state").st_mtime_ns if "slot3.state" in f else 0; size = [os.path.getsize(q + "/" + x) for x in f if x.endswith(".pic")]
+r2 = run(tap(DOWN), page, tap(RIGHT), tap(RIGHT), tap(DOWN), tap(OK), H); same = m and os.stat(q + "/slot3.state").st_mtime_ns == m
+ok("save slots: 3 and 12 saved with a picture, loaded again; a full one is replaced only after a second push", f == ["slot12.pic", "slot12.state", "slot3.pic", "slot3.state"] and size == [17280] * 2 and r1[0][2] == 0 and same and r2[0][3] == 1)
+p1 = subprocess.run([prog, "--rom", rom, "--data-dir", d, "--ui", ",".join(["vpad", "wait:30"] + tap(DOWN) + tap(OK) + ["wait:40"] + tap(R3) + tap(UP) + tap(OK) + H + tap(OK) + H + H)], env=env, text=True, capture_output=True, timeout=60)
+ok("Quit game asks once more while a game runs", p1.returncode == 0 and p1.stdout.count("held") == 1); d = keep; shutil.rmtree(q)
 # the right button accepts instead: chosen in the menu, kept, and the game's own buttons stay as they are
 q = tempfile.mkdtemp(); keep, d = d, q; r1 = run(tap(OK), ["wait:40"], tap(R3), tap(DOWN) * 3, tap(OK), tap(DOWN) * 3, H, tap(OK), H, tap(OK), H); s1 = SET(); os.remove(q + "/resume.state") if os.path.exists(q + "/resume.state") else None
 r2 = run(tap(OK), H, tap(NO), ["wait:40"], H, ask(A), ask(X), tap(R3), tap(OK), H); d = keep; shutil.rmtree(q)

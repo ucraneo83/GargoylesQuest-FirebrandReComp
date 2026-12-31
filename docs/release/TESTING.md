@@ -9,7 +9,7 @@
    walking, flying, on a wall and shooting.
    New in this version: the menu in the order and look of our other ReComps. Since 0.4.6: the slopes of the first stage (the grey wall goes on up to the rock) and the trees there. The menu shows @V@ at the top right.
    **Menu**: does one push of the left stick move one line? Is it clear how to reach the menu, the settings and Quit game, also before the game starts?
-6. **Saving**: save in a place, play on, load it. Quit in the middle of a stage and choose Continue.
+6. **Saving**: save in a slot, play on, load it. Is its picture right? Quit in the middle of a stage and choose Continue.
 7. **Sleep**: put the Deck to sleep during play and wake it.
 8. **God mode** (Settings > Game options) for quick runs: get hit, fall into a pit. He should lose nothing and stand on safe ground again.
 9. **Reduced flashing** on: play a while. Doors, fades and menus should look normal.

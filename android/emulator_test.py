@@ -40,7 +40,7 @@ try:
     start(); shot("2_with_rom"); tap("A"); time.sleep(11); shot("3_title"); tap("START"); time.sleep(3); tap("START"); time.sleep(4); shot("4_game")
     for _ in range(6): tap("A"); time.sleep(.5)
     shot("5_talk"); tap("R3"); time.sleep(1); shot("6_menu")
-    for k in ("DOWN", "DOWN", "DOWN", "A", "DOWN", "A", "A"): tap(k)       # Settings > Controls > Controller > A (jump)
+    for k in ("DOWN", "DOWN", "DOWN", "A", "DOWN", "A", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "A"): tap(k)       # Settings > Controls > Controller > A (jump)
     shot("7_choose"); tap("Y"); shot("8_chosen"); ok("a button is changed with the controller and written down", cfg().get("pad_a") == "3")
     for _ in range(3): tap("B")
     shot("9_back"); adb("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(3); st = adb("shell", "ls", "-l", D).stdout; ok("the place is kept when the app goes to the background", "resume.state" in st)

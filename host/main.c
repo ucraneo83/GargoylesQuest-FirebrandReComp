@@ -32,12 +32,12 @@
 #define COUNT(a) ((int)(sizeof(a) / sizeof *(a)))
 
 /* ------------------------------------------------------------------ settings */
-static const char *BNAME[B_COUNT] = {"A (jump)", "B (fire, cancel)", "Select", "Start", "Right", "Left", "Up", "Down"};
+static const char *BNAME[B_COUNT] = {"A", "B", "Select", "Start", "Right", "Left", "Up", "Down"};
 static const char *BKEY[B_COUNT] = {"a", "b", "select", "start", "right", "left", "up", "down"};
 enum { K_FAST = B_COUNT, KEYS };
 #define AXIS 100            /* pad codes from here: 100 + axis * 2 + (1 if positive) */
 static struct {
-    int color, size, full, limit, volume, flash, speed, dead, vsync, god, touch, tsize, right;       /* right: 1 = in the menus the right button (B, Circle) accepts; 0 = the lower one (A, Cross), as in all our programs (user, 2026-12-30) */
+    int color, size, full, limit, volume, flash, speed, dead, vsync, god, touch, tsize, win, right;       /* right: 1 = in the menus the right button (B, Circle) accepts; 0 = the lower one (A, Cross), as in all our programs (user, 2026-12-30) */
     int key[KEYS], pad[KEYS];
     char rom[1024];
 } cfg;
@@ -59,7 +59,7 @@ static void path_of(char *out, size_t n, const char *name) { snprintf(out, n, "%
 static const struct { const char *name; int *v, lo, hi; } OPT[] = {
     {"color", &cfg.color, 0, 2}, {"size", &cfg.size, 0, 1}, {"fullscreen", &cfg.full, 0, 1}, {"no_sprite_limit", &cfg.limit, 0, 1},
     {"volume", &cfg.volume, 0, 100}, {"reduced_flashing", &cfg.flash, 0, 1}, {"speed", &cfg.speed, 50, 200}, {"dead_zone", &cfg.dead, 10, 80}, {"god_mode", &cfg.god, 0, 1},
-    {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}, {"menu_right_accepts", &cfg.right, 0, 1}};
+    {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}, {"window_size", &cfg.win, 0, 12}, {"menu_right_accepts", &cfg.right, 0, 1}};
 static int touch_on = ANDROID_APP, touch_shown = 1;      /* a screen with buttons on it; they go away while a controller is used */
 static void cfg_save(void) {
     char p[1100], t[1100]; path_of(p, sizeof p, "settings.ini"); path_of(t, sizeof t, "settings.ini.new"); FILE *f = fopen(t, "w");      /* written aside first: a full disk never empties the old one */
@@ -140,14 +140,6 @@ static void text(int x, int y, uint32_t c, const char *s) {
     }
 }
 static void textr(int x, int y, uint32_t c, const char *s) { text(x - (int)strlen(s) * 6, y, c, s); }
-static void para(int x, int y, int cols, uint32_t c, const char *s) {
-    char l[64];
-    while (*s) {
-        int n = (int)strcspn(s, "\n"), cut = n;
-        if (n > cols) { cut = cols; while (cut > 0 && s[cut] != ' ') cut--; if (!cut) cut = cols; }
-        snprintf(l, sizeof l, "%.*s", cut, s); text(x, y, c, l); y += 10; s += cut; if (*s == ' ' || *s == '\n') s++;
-    }
-}
 #define C_BG    0xF0140C18u
 #define C_BAR   0xFF7A1E1Au
 #define C_HEAD  0xFFF0B848u
@@ -173,10 +165,10 @@ static void add(const char *help, const char *label, const char *f, ...) {
     if (f) { va_list a; va_start(a, f); vsnprintf(r->value, sizeof r->value, f, a); va_end(a); }
 }
 static const char *pad_name(int p) {
-    static char b[24]; static const char *ax[] = {"Left stick <", "Left stick >", "Left stick ^", "Left stick v", "Right stick <", "Right stick >",
-        "Right stick ^", "Right stick v", "", "Left trigger", "", "Right trigger"};
-    static const char *bt[] = {"A (south)", "B (east)", "X (west)", "Y (north)", "Back / View", "Guide", "Start / Menu", "Left stick press", "Right stick press",
-        "Left shoulder", "Right shoulder", "Pad up", "Pad down", "Pad left", "Pad right", "Misc", "Paddle 1", "Paddle 2", "Paddle 3", "Paddle 4", "Touchpad"};
+    static char b[24]; static const char *ax[] = {"L stick left", "L stick right", "L stick up", "L stick down", "R stick left", "R stick right",
+        "R stick up", "R stick down", "", "L2/LT", "", "R2/RT"};
+    static const char *bt[] = {"A/Cross", "B/Circle", "X/Square", "Y/Triangle", "Select/Back", "Guide", "Start/Options", "L3", "R3",
+        "L1/LB", "R1/RB", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Misc", "Paddle 1", "Paddle 2", "Paddle 3", "Paddle 4", "Touchpad"};
     if (p >= AXIS && p < AXIS + 12) return ax[p - AXIS];
     if (p >= 0 && p < COUNT(bt)) return bt[p];
     snprintf(b, sizeof b, "Button %d", p); return b;
@@ -186,6 +178,21 @@ static void state_when(char *out, size_t n, int slot) {
     char p[1100]; struct stat s; state_path(p, sizeof p, slot);
     if (stat(p, &s)) { snprintf(out, n, "empty"); return; }
     strftime(out, n, "%Y-%m-%d %H:%M", localtime(&s.st_mtime));
+}
+/* the picture beside a save: 80 x 72 dots, three bytes each */
+enum { TW = 80, TH = 72, SLOTS = 12, BEFORE = SLOTS + 1 };
+static int slot = 1, thumb_of = -9, thumb_there; static uint8_t thumb[TW * TH * 3]; static char thumb_when[24]; static uint32_t pic[160 * 144];
+static int slot_file(int s) { return s == BEFORE ? -1 : s; }
+static void thumb_path(char *p, size_t n, int s) { char f[32]; snprintf(f, sizeof f, "slot%d.pic", s); path_of(p, n, f); }
+static void thumb_save(int s) {
+    char p[1100], t[1110]; thumb_path(p, sizeof p, s); snprintf(t, sizeof t, "%s.new", p); FILE *f = fopen(t, "wb"); if (!f) { remove(p); return; }
+    for (int y = 0; y < TH; y++) for (int x = 0; x < TW; x++) for (int c = 16; c >= 0; c -= 8) { const uint32_t *q = pic + y * 320 + x * 2; fputc((int)(((q[0] >> c & 255) + (q[1] >> c & 255) + (q[160] >> c & 255) + (q[161] >> c & 255)) / 4), f); }
+    int ok = !ferror(f); ok &= fclose(f) == 0; if (!ok || !core_swap_in(t, p)) { remove(t); remove(p); }
+}
+static void thumb_load(void) {
+    if (thumb_of == slot) return;
+    char p[1100]; thumb_of = slot; thumb_there = 0; state_when(thumb_when, sizeof thumb_when, slot_file(slot)); if (slot == BEFORE || !strcmp(thumb_when, "empty")) return;
+    thumb_path(p, sizeof p, slot); FILE *f = fopen(p, "rb"); if (f) { thumb_there = fread(thumb, 1, sizeof thumb, f) == sizeof thumb; fclose(f); }
 }
 static int cmp_row(const void *a, const void *b) { return SDL_strcasecmp(((const Row *)a)->label, ((const Row *)b)->label); }
 static void list_dir(void) {
@@ -204,8 +211,8 @@ static void list_dir(void) {
     }
     if (o) closedir(o);
     qsort(d, (size_t)dn, sizeof *d, cmp_row); qsort(f, (size_t)fn, sizeof *f, cmp_row);
-    const char *h = "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F, as it is or in a zip. Your own copy; none comes with this program.";
-    rn = 0; bkind[rn] = 2; add("Picture, sound, controls, accessibility: also before a game is chosen.", "Settings", ">>"); bkind[rn] = 3; add("Ends the program.", "Quit game", NULL);
+    const char *h = "Your own Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F, as it is or in a zip.";
+    rn = 0; bkind[rn] = 2; add("Picture, sound, controls, accessibility: also before a game is chosen.", "Settings", ">>"); bkind[rn] = 3; add("Ends the program.", "Exit game", NULL);
     bkind[rn] = 0; add(h, "..", "up"); row = fn ? 3 : 2;
     for (int i = 0; i < fn; i++) { bkind[rn] = 1; add(h, f[i].label, "%s", f[i].value); }
     for (int i = 0; i < dn && rn < COUNT(R); i++) { bkind[rn] = 0; add(h, d[i].label, "folder"); }
@@ -216,6 +223,10 @@ static const int HUB[] = {H_PICTURE, H_ACCESS, H_VOLUME, H_CONTROLS, H_GAME, H_S
 static int main_id(int r) { return running ? HUB[r] : IDLE[r]; }
 static int main_row(int id) { for (int i = 0; i < (running ? COUNT(HUB) : COUNT(IDLE)); i++) if (main_id(i) == id) return i; return 0; }
 static int is_sub(int m) { return m == M_PICTURE || m == M_CONTROLS || m == M_KEYS || m == M_PAD || m == M_ACCESS || m == M_STATES || m == M_TEST; }      /* they end with the line Back */
+static const int ORD[KEYS] = {B_UP, B_DOWN, B_LEFT, B_RIGHT, B_SELECT, B_START, B_A, B_B, K_FAST};      /* the order of the lines for buttons and keys */
+enum { P_COLOR, P_FULL, P_WIN, P_SIZE, P_LIMIT }; static const int PIC[] = {P_COLOR, P_FULL, P_WIN, P_SIZE, P_LIMIT}, PIC_APP[] = {P_COLOR, P_SIZE, P_LIMIT};      /* a phone has no window */
+static int pic_id(int r) { return ANDROID_APP ? PIC_APP[r % COUNT(PIC_APP)] : PIC[r % COUNT(PIC)]; }
+static int win_now(void);
 static void build(void) {
     static const char *col[] = {"DX colours", "Grey", "Game Boy green"};
     if (menu == M_BROWSE) return;
@@ -223,52 +234,56 @@ static void build(void) {
     switch (menu) {
     case M_MAIN:
         for (int i = 0; i < (running ? COUNT(HUB) : COUNT(IDLE)); i++) switch (main_id(i)) {
-        case H_PICTURE: add("Colours, size, full screen, sprites.", "Picture", ">>"); break;
+        case H_PICTURE: add("Colours, size, window or full screen.", "Picture", ">>"); break;
         case H_ACCESS: add("Reduced flashing.", "Accessibility", ">>"); break;
         case H_VOLUME: add("Music and sound effects. Left and right change it.", "Volume", "%d%%", cfg.volume); break;
         case H_CONTROLS: add("Buttons, keys and the stick.", "Controls", ">>"); break;
         case H_GAME: add("Speed, and God mode for trying things out.", "Game options", cfg.god ? "God mode on" : ">>"); break;
-        case H_STATES: add("Four places to save anywhere in the game.", "Save states", ">>"); break;
-        case H_RESET: add("Back to the title. Where you were is kept: Save states, Load before the last start.", "Reset game", confirm_row == H_RESET ? "press again" : NULL); break;
+        case H_STATES: add("Save or load anywhere. Twelve slots.", "Save states", ">>"); break;
+        case H_RESET: add("Back to the title. Where you were is kept: Save states, slot Last.", "Reset game", NULL); break;
         case H_RESUME: add("Back to the game.", "Resume", NULL); break;
-        case H_EXIT: add(running ? "Ends the program. Your place is kept: you can go on from here next time." : "Ends the program.", "Quit game", NULL); break;
+        case H_EXIT: add(running ? "Your place is kept: go on from here next time." : "Ends the program.", "Quit game", NULL); break;
         }
         break;
     case M_PICTURE:
-        add("DX colours: colours and scenery as in our Gargoyle's Quest DX. The others show the original.", "Colours", "%s", col[cfg.color]);
-        add("Sharp: every dot the same size. Full height: as large as the screen allows.", "Size", "%s", cfg.size ? "Full height" : "Sharp");
-        add("Also with F11.", "Full screen", "%s", cfg.full ? "On" : "Off");
-        add("Off: at most ten sprites on a line, as on the Game Boy, so some blink. On: all are drawn.", "Remove sprite limit", "%s", cfg.limit ? "On" : "Off"); break;
+        for (int i = 0; i < (ANDROID_APP ? COUNT(PIC_APP) : COUNT(PIC)); i++) switch (pic_id(i)) {
+        case P_COLOR: add("DX: colours and scenery as in our Gargoyle's Quest DX. The others show the original.", "Colours", "%s", col[cfg.color]); break;
+        case P_FULL: add("Window or full screen. Also with F11.", "Display", cfg.full ? "Full screen" : "Window"); break;
+        case P_WIN: add("How large the window is.", "Window size", "%dx%d", 160 * win_now(), 144 * win_now()); break;
+        case P_SIZE: add("Sharp: every dot the same size. Full height: as large as the screen allows.", "Size", "%s", cfg.size ? "Full height" : "Sharp"); break;
+        case P_LIMIT: add("Original: at most ten sprites on a line, so some blink. Off: all are drawn.", "Sprite limit", cfg.limit ? "Off" : "Original"); break;
+        }
+        break;
     case M_CONTROLS:
-        add("Keys for the game.", "Keyboard", ">>"); add("Buttons for the game. The left stick always moves too.", "Controller", ">>");
+        add("Change the keys.", "Keyboard", ">>"); add("Change the buttons. The left stick always moves too.", "Controller", ">>");
         add("How far the stick must be pushed before it counts.", "Stick dead zone", "%d%%", cfg.dead);
         add("In menus only, not in the game.", "Menu accepts", cfg.right ? "B/Circle" : "A/Cross");
         
-        if (touch_on) { add("How clearly the buttons on the screen are seen. They go away while a controller is used.", "Screen buttons", cfg.touch ? "%d%%" : "hidden", cfg.touch); add("Larger or smaller buttons on the screen.", "Size of the buttons", "%d%%", cfg.tsize); }
+        if (touch_on) { add("How clear they are. They go away while a controller is used.", "Screen buttons", cfg.touch ? "%d%%" : "hidden", cfg.touch); add("Larger or smaller buttons on the screen.", "Size of the buttons", "%d%%", cfg.tsize); }
         break;
     case M_KEYS: case M_PAD:
         for (int i = 0; i < KEYS; i++)
-            add(menu == M_KEYS ? "Choose it, then press the new key. Esc or 5 seconds without a key leave it as it is." : "Choose it, then press the new button. 5 seconds without one leave it as it is.",
-                i < B_COUNT ? BNAME[i] : "Fast forward (hold)", "%s", waiting == i ? ((wait_until - ticks()) / 1000 >= 4 ? "press now... 5" : (wait_until - ticks()) / 1000 >= 3 ? "press now... 4" : (wait_until - ticks()) / 1000 >= 2 ? "press now... 3" : (wait_until - ticks()) / 1000 >= 1 ? "press now... 2" : "press now... 1") : menu == M_KEYS ? SDL_GetScancodeName((SDL_Scancode)cfg.key[i]) : pad_name(cfg.pad[i]));
+            add(ORD[i] == B_A ? "Jump, talk." : ORD[i] == B_B ? "Spit fire, cancel." : ORD[i] == K_FAST ? "The game runs faster while it is held." : menu == M_KEYS ? "Choose it, then press the new key." : "Choose it, then press the new button.",
+                ORD[i] < B_COUNT ? BNAME[ORD[i]] : "Fast forward", "%s", waiting == ORD[i] ? ((wait_until - ticks()) / 1000 >= 4 ? "press now... 5" : (wait_until - ticks()) / 1000 >= 3 ? "press now... 4" : (wait_until - ticks()) / 1000 >= 2 ? "press now... 3" : (wait_until - ticks()) / 1000 >= 1 ? "press now... 2" : "press now... 1") : menu == M_KEYS ? SDL_GetScancodeName((SDL_Scancode)cfg.key[ORD[i]]) : pad_name(cfg.pad[ORD[i]]));
         break;
     case M_ACCESS:
-        add("Leaves out lightning and the blinking of bosses. It lowers flashing; it cannot promise that the game is safe for you.", "Reduced flashing", "%s", cfg.flash ? "On" : "Off"); break;
+        add("Leaves out lightning and the blinking of bosses.", "Reduced flashing", "%s", cfg.flash ? "On" : "Off"); break;
     case M_TEST:
         add("Slower or faster play. Sound follows.", "Game speed", "%d%%", cfg.speed);
-        add("Hits cost no life. Where Firebrand would die, he is put back on the last safe ground. Off: the game as it was made.", "God mode", "%s", cfg.god ? "On" : "Off"); break;
+        add("No damage, no death. Off: the game as it was made.", "God mode", "%s", cfg.god ? "On" : "Off"); break;
     case M_STATES:
-        for (int i = 1; i <= 4; i++) { char l[24]; state_when(w, sizeof w, i); snprintf(l, sizeof l, "Save in place %d", i); add("Replaces what is there. F5 saves in place 1.", l, "%s", confirm_row == i - 1 ? "press again" : w); }
-        for (int i = 1; i <= 4; i++) { char l[24]; state_when(w, sizeof w, i); snprintf(l, sizeof l, "Load place %d", i); add("Goes back to that moment. F8 loads place 1.", l, "%s", w); }
-        state_when(w, sizeof w, -1); add("The place of Continue before the game was last started from the title or reset.", "Load before the last start", "%s", w);
+        thumb_load(); if (slot == BEFORE) snprintf(w, sizeof w, "Last"); else snprintf(w, sizeof w, "%d", slot);
+        add(slot == BEFORE ? "Last: where you were before the last start or reset." : "Twelve slots, and Last. F5 saves in slot 1, F8 loads it.", "Slot", "%s", w);
+        add(slot == BEFORE ? "This one is only to load." : strcmp(thumb_when, "empty") ? "Replaces the one kept here." : "Keeps this very moment.", "Save", NULL);
+        add(strcmp(thumb_when, "empty") ? "Back to the moment kept." : "There is nothing in this slot.", "Load", NULL);
         break;
     case M_START:
         if (has_resume) { state_when(w, sizeof w, 0); add("Go on exactly where you left the game.", "Continue", "%s", w); }
-        add(has_resume ? "The game from its title screen. The place of Continue is then kept under Settings, Save states: Load before the last start." : "The game from its title screen. There you can also type a password.", "Start from the title", NULL);
-        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Another copy of the ROM.", "Choose another file", NULL); add("Ends the program.", "Quit game", NULL); break;
+        add(has_resume ? "From the title screen. The place of Continue stays: Save states, slot Last." : "From the title screen. There you can also type a password.", "Play", NULL);
+        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Another copy of the ROM, as it is or in a zip.", "Choose ROM", NULL); add("Ends the program.", "Exit game", NULL); break;
     case M_WRONG:
-        add(wrong_file ? "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F. The DX version (.gbc) is not it: the colours are made by this program."
-            : "Your own copy of Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip. None comes with this program.", wrong_file ? "Choose another file" : "Choose the ROM", NULL);
-        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Ends the program.", "Quit game", NULL); break;
+        add(wrong_file ? "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F, as it is or in a zip. Not the DX version." : "Your own Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip.", "Choose ROM", NULL);
+        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Ends the program.", "Exit game", NULL); break;
     }
     if (menu == M_KEYS || menu == M_PAD) add(menu == M_KEYS ? "All keys as at first." : "All buttons and the dead zone as at first.", "Standard buttons", NULL);
     if (is_sub(menu)) add("", "Back", NULL);
@@ -286,7 +301,7 @@ static void ask_file(void) {}
 #endif
 static void open_menu(int m) {
     if (ANDROID_APP && m == M_BROWSE) { ask_file(); if (rom_ok) return; m = M_WRONG; }
-    touch_clear(); menu = m; row = top = 0; confirm_row = -1; waiting = -1; if (m == M_BROWSE) list_dir(); else if (m) build();
+    touch_clear(); menu = m; thumb_of = -9; row = top = 0; confirm_row = -1; waiting = -1; if (m == M_BROWSE) list_dir(); else if (m) build();
 }
 static void parent(void) {
     int m = menu;
@@ -298,6 +313,8 @@ static void parent(void) {
 }
 static SDL_Window *win; static SDL_GameController *pads[8];
 static void fullscreen(int on) { cfg.full = on; if (win) SDL_SetWindowFullscreen(win, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); }
+static int win_fit(void) { SDL_Rect b = {0, 0, 1280, 800}; SDL_GetDisplayUsableBounds(0, &b); int k = 12; while (k > 2 && (160 * k > b.w || 144 * k + 40 > b.h)) k--; return k; }
+static int win_now(void) { int m = win_fit(), k = cfg.win ? cfg.win : m < 5 ? m : 5; return k > m ? m : k < 2 ? 2 : k; }
 static void apply(void) { gq_calm = cfg.flash; gq_color_on = cfg.color == 0; gq_no_sprite_limit = cfg.limit; if (gq_god != cfg.god) { gq_god = cfg.god; core_god_clear(); } }
 static void keep_place(void) { char p[1100]; if (!running) return; state_path(p, sizeof p, 0); if (core_save(p)) has_resume = 1; }
 static void begin(int resume) {
@@ -306,7 +323,7 @@ static void begin(int resume) {
     }
     if (!core_start(rom, sample)) { say("Not enough memory"); return; }
     running = 1; open_menu(M_NONE); int pad = 0; for (int i = 0; i < 8; i++) if (pads[i]) pad = 1;
-    say(pad ? "Menu: hold Select + Start" : touch_on ? "Menu: the = button" : "Menu: Esc"); note_until = ticks() + 5000;
+    say(pad ? ANDROID_APP ? "Menu: hold Select + Start" : "Menu: hold Select + Start, or Esc" : touch_on ? "Menu: tap MENU" : "Menu: Esc"); note_until = ticks() + 5000;
     if (resume) { char p[1100]; state_path(p, sizeof p, 0); if (!core_load(p)) say("That place cannot be loaded; from the title"); }
 }
 static void find_dx(void) { if (rom_ok) { core_dx_own(rom); dx_ok = 1; } }
@@ -319,8 +336,8 @@ static void try_rom(const char *p) {
 #endif
     cfg_save(); find_dx(); open_menu(M_START);
 }
-static void save_slot(int s) { char p[1100]; state_path(p, sizeof p, s); say(core_save(p) ? "Saved in place %d" : "Could not save in place %d", s); }
-static void load_slot(int s) { char p[1100]; state_path(p, sizeof p, s); if (core_load(p)) { if (s > 0) say("Place %d loaded", s); else say("Loaded"); open_menu(M_NONE); } else if (s > 0) say("Place %d is empty or from another version", s); else say("Empty or from another version"); }
+static void save_slot(int s) { char p[1100]; state_path(p, sizeof p, s); int ok = core_save(p); if (ok) thumb_save(s); thumb_of = -9; say(ok ? "Saved in slot %d" : "Could not save in slot %d", s); }
+static void load_slot(int s) { char p[1100]; state_path(p, sizeof p, s); if (core_load(p)) { if (s > 0) say("Slot %d loaded", s); else say("Loaded"); open_menu(M_NONE); } else if (s > 0) say("Slot %d is empty or from another version", s); else say("Empty or from another version"); }
 static void browse_to(int up) {
     size_t n = strlen(bdir);
     if (up) {
@@ -360,12 +377,14 @@ static void act(int a) {
         if (r == H_VOLUME) { cfg.volume += ok ? 0 : d * 10; if (cfg.volume < 0) cfg.volume = 0; if (cfg.volume > 100) cfg.volume = 100; break; }
         if (!ok && (a != A_RIGHT || r == H_RESUME || r == H_RESET || r == H_EXIT)) return;
         if (r == H_RESUME) open_menu(M_NONE);
-        else if (r == H_RESET) { if (confirm_row == H_RESET) begin(0); else confirm_row = H_RESET; }
+        else if (r == H_RESET || (r == H_EXIT && running)) { if (confirm_row != row) confirm_row = row; else if (r == H_EXIT) quit = 1; else begin(0); }
         else if (r == H_EXIT) quit = 1;
         else { open_menu(r == H_PICTURE ? M_PICTURE : r == H_CONTROLS ? M_CONTROLS : r == H_ACCESS ? M_ACCESS : r == H_STATES ? M_STATES : M_TEST); return; }
         break;
     case M_PICTURE:
-        if (r == 0) cfg.color = cyc(cfg.color, d, 3); else if (r == 1) cfg.size ^= 1; else if (r == 2) fullscreen(!cfg.full); else cfg.limit ^= 1;
+        r = pic_id(r);
+        if (r == P_COLOR) cfg.color = cyc(cfg.color, d, 3); else if (r == P_SIZE) cfg.size ^= 1; else if (r == P_FULL) fullscreen(!cfg.full); else if (r == P_LIMIT) cfg.limit ^= 1;
+        else { int k = win_now() + d, m = win_fit(); cfg.win = k > m ? ok ? 2 : m : k < 2 ? 2 : k; if (win && !cfg.full) SDL_SetWindowSize(win, 160 * cfg.win, 144 * cfg.win); }
         break;
     case M_CONTROLS:
         if (r == 2) { cfg.dead += d * 5; if (cfg.dead < 10) cfg.dead = ok ? 80 : 10; if (cfg.dead > 80) cfg.dead = ok ? 10 : 80; }
@@ -379,50 +398,74 @@ static void act(int a) {
             int k[KEYS], dead = cfg.dead; memcpy(k, menu == M_KEYS ? cfg.pad : cfg.key, sizeof k); defaults_controls(); memcpy(menu == M_KEYS ? cfg.pad : cfg.key, k, sizeof k); if (menu == M_KEYS) cfg.dead = dead;
             say(menu == M_KEYS ? "Keys as at first" : "Buttons as at first"); break;
         }
-        if (ok) { waiting = r; wait_until = ticks() + 5000; } break;
+        if (ok) { waiting = ORD[r]; wait_until = ticks() + 5000; } break;
     case M_ACCESS: cfg.flash ^= 1; break;
     case M_TEST:
         if (r == 0) { static const int s[] = {50, 75, 100, 125, 150, 200}; int i = 0; while (i < 5 && s[i] < cfg.speed) i++; i += d; if (i < 0) i = ok ? 5 : 0; if (i > 5) i = ok ? 0 : 5; cfg.speed = s[i]; }
         else cfg.god ^= 1;
         break;
     case M_STATES:
-        if (!ok) return;
-        if (r < 4) { char w[24]; state_when(w, sizeof w, r + 1); if (strcmp(w, "empty") && confirm_row != r) confirm_row = r; else { save_slot(r + 1); confirm_row = -1; } }
-        else load_slot(r < 8 ? r - 3 : -1);
+        if (r == 0) { slot = cyc(slot - 1, d, BEFORE) + 1; confirm_row = -1; }
+        else if (!ok || (r == 1 && slot == BEFORE)) return;
+        else if (r == 1) { if (strcmp(thumb_when, "empty") && confirm_row != r) confirm_row = r; else { save_slot(slot); confirm_row = -1; } }
+        else load_slot(slot_file(slot));
         break;
     }
     apply(); cfg_save(); if (menu) build();
 }
 static void cartridge(int x, int y) { for (int j = 0; j < CART_H; j++) for (int i = 0; i < CART_W; i++) if (CART[j * CART_W + i]) sheet[(y + j) * MW + x + i] = CART_PAL[CART[j * CART_W + i]]; }
+static void textc(int y, uint32_t c, const char *s) { text((MW - (int)strlen(s) * 6 + 1) / 2, y, c, s); }
+static void help2(const char *s) {            /* the help of a line, in the middle, on one or two lines */
+    char a[128], *b; int n = (int)strlen(s), cut = n; if (n > 49) { cut = 49; while (cut > 0 && s[cut] != ' ') cut--; }
+    snprintf(a, sizeof a, "%s", s); a[cut] = 0; b = cut < n ? a + cut + 1 : NULL; textc(154, C_HEAD, a); if (b) textc(163, C_HEAD, b);
+}
+static int settable(void) {                   /* left and right change this line */
+    const char *v = R[row].value;
+    return v[0] && v[0] != '>' && ((menu == M_MAIN && main_id(row) == H_VOLUME) || (menu == M_STATES && !row) || (is_sub(menu) && menu != M_KEYS && menu != M_PAD && menu != M_STATES));
+}
 static void draw_menu(void) {
-    static const char *title[] = {"", "SETTINGS", "PICTURE", "SOUND", "CONTROLS", "KEYBOARD", "CONTROLLER", "ACCESSIBILITY", "SAVE STATES", "GARGOYLE'S QUEST", "CHOOSE YOUR ROM", "THIS IS NOT THE RIGHT FILE", "GAME OPTIONS"};
-    if (menu == M_WRONG) title[M_WRONG] = wrong_file ? "THIS IS NOT THE RIGHT FILE" : "CHOOSE YOUR ROM";
+    static const char *title[] = {"", "SETTINGS", "PICTURE", "SOUND", "CONTROLS", "KEYBOARD", "CONTROLLER", "ACCESSIBILITY", "SAVE STATES", "GARGOYLE'S QUEST", "CHOOSE YOUR ROM", "GARGOYLE'S QUEST", "GAME OPTIONS"};
     memset(sheet, 0, sizeof sheet);
     if (menu) {
         build();
         box(4, 2, MW - 8, MH - 4, C_VAL); box(5, 3, MW - 10, MH - 6, C_BG); box(6, 4, MW - 12, MH - 8, C_BAR); box(7, 5, MW - 14, MH - 10, C_BG); box(7, 17, MW - 14, 1, C_BAR); text((MW - (int)strlen(title[menu]) * 6) / 2, 8, C_HEAD, title[menu]); textr(MW - 14, 8, C_VAL, "v" GQ_VERSION);
-        int y = 26, lines = 10, step = 12; if (rn == 11 && menu != M_BROWSE) { lines = 11; step = 11; }
-        if (menu == M_BROWSE) { int n = (int)strlen(bdir); text(14, 22, C_DIM, n > 48 ? bdir + n - 48 : bdir); y = 36; lines = 9; }
+        int y = 26, lines = 10, step = 12, first = menu == M_START || menu == M_WRONG, list = menu == M_BROWSE; if (rn == 11 && !list) { lines = 11; step = 11; }
+        if (list) { int n = (int)strlen(bdir); text(14, 22, C_DIM, n > 48 ? bdir + n - 48 : bdir); y = 36; lines = 9; }
         if (row < top) top = row;
         if (row >= top + lines) top = row - lines + 1;
         for (int i = top; i < rn && i < top + lines; i++, y += step) {
-            if (i == row) box(10, y - 2, MW - 20, 11, C_BAR);
-            int list = menu == M_BROWSE, right = list ? MW - 90 : MW - 16, on = i == row, id = menu == M_MAIN ? main_id(i) : -1;      /* beside the list of files stands the cartridge */
+            int right = list || first ? MW - 90 : menu == M_STATES ? 150 : MW - 16, on = i == row, id = menu == M_MAIN ? main_id(i) : -1;      /* beside it stands the cartridge, or the picture of the save */
+            if (on) box(10, y - 2, right == MW - 16 ? MW - 20 : right - 4, 11, C_BAR);
             char l[60], v[80]; snprintf(l, sizeof l, "%.*s", list ? 34 : R[i].value[0] ? 34 : 46, R[i].label); snprintf(v, sizeof v, "%s", R[i].value);
             if (!list) { for (char *c = l; *c; c++) *c = (char)SDL_toupper(*c); for (char *c = v; *c; c++) *c = (char)SDL_toupper(*c); }
-            int set = on && v[0] && v[0] != '>' && ((menu == M_MAIN && id == H_VOLUME) || (is_sub(menu) && menu != M_KEYS && menu != M_PAD && menu != M_STATES)); if (set) { char w[84]; snprintf(w, sizeof w, "< %s >", v); snprintf(v, sizeof v, "%s", w); }
+            if (on && settable()) { char w[84]; snprintf(w, sizeof w, "< %s >", v); snprintf(v, sizeof v, "%s", w); }
             if (on) text(12, y, C_HEAD, ">");
-            text(22, y, on ? C_HEAD : C_TEXT, l); if (!list || strlen(R[i].label) < 27) textr(right, y, on ? C_HEAD : C_VAL, v);
+            text(22, y, on ? C_HEAD : menu == M_STATES && ((i == 1 && slot == BEFORE) || (i == 2 && !strcmp(thumb_when, "empty"))) ? C_DIM : C_TEXT, l); if (!list || strlen(R[i].label) < 27) textr(right, y, on ? C_HEAD : C_VAL, v);
             if (id == H_VOLUME) { box(150, y - 1, 82, 9, C_DIM); box(151, y, 80, 7, C_BG); for (int k = 0; k < cfg.volume / 5; k++) box(152 + k * 4, y + 1, 3, 5, C_VAL); }
         }
         if (top + lines < rn) textr(MW - 16, y - 1, C_DIM, "more below");
-        if (menu == M_BROWSE) cartridge(MW - 80, 48); else if (menu == M_START || menu == M_WRONG) cartridge((MW - CART_W) / 2 + (menu == M_START && rn > 4 ? 40 : 0), 75);
-        box(10, 152, MW - 20, 1, C_BAR); if (R[row].help) para(16, 154, 48, C_HEAD, R[row].help);
-        if (touch_on && touch_shown) text(16, 187, C_DIM, menu == M_START || menu == M_WRONG ? "Tap a line" : "Tap a line: choose    Tap here: back");
+        if (list) cartridge(MW - 80, 48);
+        if (first) {
+            cartridge(MW - 80, 26); textc(114, C_TEXT, rom_ok ? "ROM FOUND: GARGOYLE'S QUEST (USA, EUROPE)" : wrong_file ? "THAT FILE IS NOT THE RIGHT ROM" : "NO ROM CHOSEN YET");
+            textc(128, C_DIM, touch_on ? "MENU IN THE GAME: TAP MENU, OR SELECT + START" : "MENU IN THE GAME: ESC, OR HOLD SELECT + START");
+        }
+        if (menu == M_ACCESS) { textc(122, C_DIM, "SMALL FLASHES STAY. THIS IS"); textc(133, C_DIM, "NO GUARANTEE OF SAFETY."); }
+        if (menu == M_CONTROLS && !touch_on) { textc(110, C_DIM, "THIS MENU: HOLD SELECT + START, OR R3, OR ESC"); textc(121, C_DIM, "SAVE IN SLOT 1: F5   LOAD IT: F8"); }
+        if (menu == M_STATES) {
+            const char *in = !strcmp(thumb_when, "empty") ? "EMPTY" : "NO PICTURE"; box(200, 28, TW + 4, TH + 4, C_DIM); box(202, 30, TW, TH, C_BG);
+            if (thumb_there) { for (int j = 0; j < TH; j++) for (int i = 0; i < TW; i++) { const uint8_t *q = thumb + (j * TW + i) * 3; sheet[(30 + j) * MW + 202 + i] = 0xFF000000u | (uint32_t)q[0] << 16 | (uint32_t)q[1] << 8 | q[2]; } }
+            else text(242 - (int)strlen(in) * 3, 63, C_DIM, in);
+            if (strcmp(thumb_when, "empty")) text(242 - (int)strlen(thumb_when) * 3, 110, C_TEXT, thumb_when);
+        }
+        box(10, 150, MW - 20, 1, C_BAR);
+        if (confirm_row == row) textc(154, 0xFFFF7060u, "PRESS AGAIN TO CONFIRM"); else if (R[row].help) help2(R[row].help);
+        int bare = list && !rom_ok, no_back = first || (bare && row == 1);
+        if (touch_on && touch_shown) { textc(175, C_DIM, "TAP A LINE"); if (!no_back) textc(185, C_DIM, "TAP HERE: BACK"); }
         else {
-            int first = menu == M_START || menu == M_WRONG, bare = menu == M_BROWSE && !rom_ok; char h[80];
-            snprintf(h, sizeof h, "%s  %s OK%s%s%s", R[row].value[0] && R[row].value[0] != '>' && ((menu == M_MAIN && main_id(row) == H_VOLUME) || (is_sub(menu) && menu != M_KEYS && menu != M_PAD && menu != M_STATES)) ? "Left/Right set" : "Up/Down move", cfg.right ? "B/Circle" : "A/Cross", first || (bare && row == 1) ? "" : "  ", first || (bare && row == 1) ? "" : cfg.right ? "A/Cross" : "B/Circle", first || (bare && row == 1) ? "" : bare ? " quit" : " back");
-            text(16, 187, C_DIM, h);
+            char h[80]; const char *yes = cfg.right ? "B/CIRCLE" : "A/CROSS", *no = cfg.right ? "A/CROSS" : "B/CIRCLE";
+            textc(175, C_DIM, first || list ? "UP/DOWN MOVE" : "UP/DOWN MOVE  LEFT/RIGHT SET");
+            if (no_back) snprintf(h, sizeof h, "%s OK", yes); else snprintf(h, sizeof h, "%s %s  %s BACK", yes, menu == M_KEYS || menu == M_PAD ? "CHANGE" : "OK", no);
+            textc(185, C_DIM, h);
         }
     }
     if (note[0] && ticks() < note_until) {
@@ -432,7 +475,7 @@ static void draw_menu(void) {
 
 /* ------------------------------------------------------------------ window */
 static SDL_Renderer *ren; static SDL_Texture *tgame, *tbig, *tmenu;
-static uint32_t pic[160 * 144]; static FILE *flog; static SDL_Rect sheet_at;
+static FILE *flog; static SDL_Rect sheet_at;
 static void take_picture(void) {
     static const uint32_t mono[2][4] = {{0xFFFFFFFFu, 0xFFAAAAAAu, 0xFF555555u, 0xFF000000u}, {0xFFE0F0C0u, 0xFF98B868u, 0xFF486838u, 0xFF102018u}};
     static uint32_t raw[160 * 144]; const GBPPU *p = gb->ppu;
@@ -472,8 +515,7 @@ static SDL_Renderer *renderer_open(void) {
 }
 static int window_open(void) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
-    SDL_Rect b = {0, 0, 1280, 800}; SDL_GetDisplayUsableBounds(0, &b);
-    int s = 5; while (s > 2 && (160 * s > b.w || 144 * s + 40 > b.h)) s--;
+    int s = win_now();
     win = SDL_CreateWindow(GAME, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, test_w ? test_w : 160 * s, test_h ? test_h : 144 * s, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (cfg.full && !test_w ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     if (!win) return 0;
     SDL_SetWindowMinimumSize(win, 320, 288);
@@ -578,10 +620,10 @@ static void tap(int x, int y) {
     x = (x - sheet_at.x) * MW / sheet_at.w; y = (y - sheet_at.y) * MH / sheet_at.h;
     if (waiting >= 0) { waiting = -1; say("Left as it was"); return; }
     if (x < 6 || x >= MW - 6 || y < 4 || y >= MH - 4) return;
-    if (y < 18 || y >= 176) { if (menu != M_START && menu != M_WRONG) act(A_BACK); return; }
+    if (y < 18 || y >= 173) { if (menu != M_START && menu != M_WRONG) act(A_BACK); return; }
     int step = rn == 11 && menu != M_BROWSE ? 11 : 12, i = top + (y - 24) / step; if (y < 24 || i >= rn || i >= top + (step == 11 ? 11 : 10)) return;
-    if (i != row) { row = i; confirm_row = confirm_row == i ? i : -1; }
-    int slide = (menu == M_MAIN && main_id(i) == H_VOLUME) || (menu == M_CONTROLS && i >= 2 && i < rn - 1) || (menu == M_TEST && i == 0);
+    if (i != row) { row = i; confirm_row = -1; }
+    int slide = (menu == M_MAIN && main_id(i) == H_VOLUME) || (menu == M_CONTROLS && i >= 2 && i < rn - 1) || (menu == M_TEST && i == 0) || (menu == M_STATES && i == 0);
     act(slide ? x < MW / 2 ? A_LEFT : A_RIGHT : A_OK);
 }
 static void finger(const SDL_TouchFingerEvent *t, int what) {
