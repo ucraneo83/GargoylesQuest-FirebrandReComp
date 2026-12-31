@@ -41,7 +41,7 @@ try:
          "abs_info": [{"code": c, "info": {"value": 0, "minimum": -32768, "maximum": 32767, "fuzz": 0, "flat": 128, "resolution": 0}} for c in (0, 1)] + [{"code": c, "info": {"value": 0, "minimum": -1, "maximum": 1, "fuzz": 0, "flat": 0, "resolution": 0}} for c in (16, 17)]}); time.sleep(3)
     HAT = dict(UP=(17, -1), DOWN=(17, 1), LEFT=(16, -1), RIGHT=(16, 1))          # this model's cross is two axes; as keys it did not reach the app (2026-12-30)
     def ev(k, v): say({"id": 1, "command": "inject", "events": [3, HAT[k][0], HAT[k][1] * v, 0, 0, 0] if k in HAT else [1, K[k], v, 0, 0, 0]})
-    def tap(k, w=.12): ev(k, 1); time.sleep(w); ev(k, 0); time.sleep(.35)
+    def tap(k, w=.25): ev(k, 1); time.sleep(w); ev(k, 0); time.sleep(.35)
     start(); shot("2_with_rom"); tap("A"); time.sleep(11); shot("3_title"); tap("START"); time.sleep(3); tap("START"); time.sleep(4); shot("4_game")
     for _ in range(6): tap("A"); time.sleep(.5)
     shot("5_talk"); ev("SELECT", 1); time.sleep(.2); tap("L3"); ev("SELECT", 0); time.sleep(1); shot("6_menu")
