@@ -11,7 +11,7 @@ BUILDS (newest first)
                      right stick alone does not open them any more): twelve
                      save slots, each with a picture; Quit game asks once more;
                      window size; MENU at the top left on the phone; the start screen
-                     can be skipped (back again: Game options). New: Controls,
+                     can be skipped (back again: Picture). New: Controls,
                      Menu accepts swaps the two buttons that say OK and back in
                      the menus (at first A/Cross: OK, B/Circle: back). The
                      game's own buttons stay as they are, and earlier saves
@@ -118,8 +118,9 @@ ANDROID (6.0 or newer)
   button can be changed: Settings > Controls > Controller.
   Buttons on the screen, lying or standing: cross, A, B, SELECT, START, >> (fast
   forward), MENU. They go away while a controller is used. How clear and
-  how large they are: Settings > Controls. In the menu, tap a line; for a volume
-  or a size tap its left half for less, its right half for more. Back opens and
+  how large they are: Settings > Controls. In the menu, tap a line, or use the
+  cross, A and B; for a volume or a size tap the line's left half for less, its
+  right half for more. Back opens and
   closes the menu.
   Your place is kept when you leave the app. If you uninstall it, your saves go.
   The app asks for no permissions and does not go online.

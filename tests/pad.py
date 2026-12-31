@@ -75,10 +75,24 @@ ok("save slots: 3 and 12 saved with a picture, loaded again; a full one is repla
 p1 = subprocess.run([prog, "--rom", rom, "--data-dir", d, "--ui", ",".join(["vpad", "wait:30"] + tap(DOWN) + tap(OK) + ["wait:40"] + MENU + tap(UP) + tap(OK) + H + tap(OK) + H + H)], env=env, text=True, capture_output=True, timeout=60)
 ok("Quit game asks once more while a game runs", p1.returncode == 0 and p1.stdout.count("held") == 1); d = keep; shutil.rmtree(q)
 # the start screen can be skipped: chosen there, kept; the game goes on where it was; without the ROM the screen is back
-q = tempfile.mkdtemp(); keep, d = d, q; r1 = run(tap(UP), tap(UP), tap(OK), H, tap(DOWN), tap(DOWN), tap(OK), ["wait:200"], H, MENU, tap(NO)); s1 = SET(); r2 = run(H, MENU, tap(DOWN) * 4, tap(OK), tap(DOWN) * 2, tap(OK), H); s2 = SET(); r3 = run(H); d = keep
+q = tempfile.mkdtemp(); keep, d = d, q; r1 = run(tap(UP), tap(UP), tap(OK), H, tap(DOWN), tap(DOWN), tap(OK), ["wait:200"], H, MENU, tap(NO)); s1 = SET(); r2 = run(H, MENU, tap(OK), tap(UP) * 2, tap(OK), H); s2 = SET(); r3 = run(H); d = keep
 subprocess.run([prog, "--data-dir", q, "--rom", q + "/nothing.gb", "--ui", "quit"], env=env, capture_output=True, timeout=60); open(q + "/settings.ini", "a").write("skip_start_screen=1\nrom=%s/nothing.gb\n" % q)
 p1 = subprocess.run([prog, "--data-dir", q, "--ui", "wait:20,held,quit"], env=env, text=True, capture_output=True, timeout=60).stdout
-ok("the start screen is skipped on request, brought back from Game options, and there when the ROM is missing", r1[0][2:] == (start_menu, 3) and r1[1][2] == 0 and s1["skip_start_screen"] == "1" and r2[0][2] == 0 and s2["skip_start_screen"] == "0" and r3[0][2] == start_menu and "menu 0" not in p1 and "menu" in p1); shutil.rmtree(q)
+ok("the start screen is skipped on request, brought back from Picture, and there when the ROM is missing", r1[0][2:] == (start_menu, 3) and r1[1][2] == 0 and s1["skip_start_screen"] == "1" and r2[0][2] == 0 and s2["skip_start_screen"] == "0" and r3[0][2] == start_menu and "menu 0" not in p1 and "menu" in p1); shutil.rmtree(q)
+# a phone: the buttons of the screen in the menu, upright and sideways. Places as in host/touch.c for 1080 x 2340
+def touch(w, h, at, c):
+    q = tempfile.mkdtemp(); go = []
+    for x in c:
+        if x == "held": go.append(x)
+        elif isinstance(x, tuple): go += ["down:1:%.4f:%.4f" % x, "wait:4", "up:1:%.4f:%.4f" % x, "wait:8"]
+        elif isinstance(x, str): px, py = at[x]; go += ["down:1:%.4f:%.4f" % (px / w, py / h), "wait:4", "up:1:%.4f:%.4f" % (px / w, py / h), "wait:8"]
+        else: go += ["wait:%d" % x]
+    o = subprocess.run([prog, "--rom", rom, "--data-dir", q, "--touch", "--window", "%dx%d" % (w, h), "--ui", ",".join(["wait:10"] + go + ["quit"])], env=env, text=True, capture_output=True, timeout=100).stdout; shutil.rmtree(q)
+    return [(int(l.split()[1], 16), int(l.split()[l.split().index("menu") + 1]), int(l.split()[l.split().index("row") + 1])) for l in o.split("\n") if l.startswith("held")]
+UP_ = dict(A=(907, 1665), B=(680, 1815), MENU=(178, 1186), UP=(291, 1590), DOWN=(291, 1890), RIGHT=(440, 1740), LEFT=(140, 1740)); SIDE = dict(A=(2170, 561), B=(1960, 712), MENU=(178, 97), UP=(285, 400), DOWN=(285, 680), RIGHT=(430, 540), LEFT=(140, 540))
+for name, w, h, at in (("upright", 1080, 2340, UP_), ("sideways", 2340, 1080, SIDE)):
+    x = touch(w, h, at, ["held", "DOWN", "held", "UP", "A", 40, "held", "MENU", "held", "DOWN", "DOWN", "LEFT", "DOWN", "A", "held", "B", "held", "B", "held", "MENU", "MENU", "held"])
+    ok("on the phone, %s: cross, A, B and MENU work the start screen and the menu" % name, [y[1] for y in x] == [start_menu, start_menu, 0, 1, 4, 1, 0, 0] and x[1][2] == 1 and x[5][2] == 3 and all(y[0] == 0 for y in x)); print("    ", x) if bad else None
 # the right button accepts instead: chosen in the menu, kept, and the game's own buttons stay as they are
 q = tempfile.mkdtemp(); keep, d = d, q; r1 = run(tap(OK), ["wait:40"], MENU, tap(DOWN) * 3, tap(OK), tap(DOWN) * 3, H, tap(OK), H, tap(OK), H); s1 = SET(); os.remove(q + "/resume.state") if os.path.exists(q + "/resume.state") else None
 r2 = run(tap(OK), H, tap(NO), ["wait:40"], H, ask(A), ask(X), MENU, tap(OK), H); d = keep; shutil.rmtree(q)

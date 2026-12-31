@@ -10,8 +10,8 @@ static Spot cross_, spot[6];                    /* A, B, Select, Start, menu, fa
 enum { S_A, S_B, S_SELECT, S_START, S_MENU, S_FAST, SPOTS };
 static struct { SDL_FingerID id; int on, x, y; } f[10];
 
-void touch_layout(int w, int h, int size, SDL_Rect *area) {
-    int u = w < h ? w : h, k = u * size / 100, edge = u / 40;
+void touch_layout(int w, int h, int size, SDL_Rect *area, int menu) {
+    int u = w < h ? w : h, k = u * size / 100, edge = u / 40; if (menu && w >= h && k > w * 48 / 100) k = w * 48 / 100;
     if (w >= h) {               /* lying: the picture in the middle, the buttons beside it, over it where there is no room */
         int side = (w - h * 10 / 9) / 2, cx = side / 2, R = k * 21 / 100, c = k * 21 / 100;
         area->x = 0; area->y = 0; area->w = w; area->h = h;
@@ -32,12 +32,22 @@ void touch_layout(int w, int h, int size, SDL_Rect *area) {
         spot[S_MENU] = (Spot){k * 14 / 100 + edge, below + k * 9 / 100, k * 6 / 100, k * 7 / 100}; spot[S_FAST] = (Spot){w - k * 9 / 100 - edge, below + k * 9 / 100, k * 6 / 100};
     }
 }
+int touch_panel(int w, int h, int buttons, SDL_Rect *p) {
+    int x0 = 0, x1 = w, y1 = h, edge = (w < h ? w : h) / 40;
+    if (buttons && w >= h) { x0 = cross_.x + cross_.r + edge; x1 = spot[S_B].x - spot[S_B].r - edge; }
+    else if (buttons) y1 = spot[S_MENU].y - spot[S_MENU].r - edge / 2;
+    double s = (double)(x1 - x0) / 320, t = (double)y1 / 200; if (t < s) s = t;
+    if (s >= 1 && floor(s) >= s * .8) s = floor(s);        /* whole dots where little is lost by it */
+    int mh = (int)(y1 / s); if (mh > 340) mh = 340; if (mh < 200) mh = 200;
+    p->w = (int)(320 * s); p->h = (int)(mh * s); p->x = x0 + (x1 - x0 - p->w) / 2; p->y = (y1 - p->h) / 2; return mh;
+}
 static double away(Spot s, int x, int y) { int d = abs(x - s.x) - s.l; return hypot(d > 0 ? d : 0, y - s.y) / (s.r ? s.r : 1); }
 static int spot_at(int x, int y) {              /* the nearest button within one and a half times its size; -1 none */
     int b = -1; double d = 1.5;
     for (int i = 0; i < SPOTS; i++) if (away(spot[i], x, y) < d) { d = away(spot[i], x, y); b = i; }
     return b;
 }
+int touch_what(int x, int y) { int s = spot_at(x, y); return s == S_A ? 1 : s == S_B ? 2 : s == S_MENU ? 3 : 0; }
 int touch_finger(SDL_FingerID id, int what, int x, int y) {
     int i = 0; while (i < 10 && !(f[i].on && f[i].id == id)) i++;
     if (what == 0) { if (i < 10) f[i].on = 0; return 0; }
@@ -73,7 +83,7 @@ static void letters(SDL_Renderer *r, Spot s, const char *t, int alpha) {
 }
 static SDL_Texture *t; static SDL_Renderer *made;
 void touch_reset(void) { if (t) SDL_DestroyTexture(t); t = NULL; }
-void touch_draw(SDL_Renderer *r, int opacity) {
+void touch_draw(SDL_Renderer *r, int opacity, int menu) {
     if (made != r || !t) {
         static uint32_t p[128 * 128]; made = r;
         for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) { double d = hypot(x - 63.5, y - 63.5), a = d < 62 ? 1 : d < 64 ? (64 - d) / 2 : 0, rim = d > 56 ? 1 : .55; p[y * 128 + x] = (uint32_t)(a * rim * 255) << 24 | 0xFFFFFF; }
@@ -94,6 +104,7 @@ void touch_draw(SDL_Renderer *r, int opacity) {
         }
     }
     for (int i = 0; i < SPOTS; i++) {
+        if (menu && i != S_A && i != S_B && i != S_MENU) continue;
         int on = i == S_FAST ? fast : bit[i] >= 0 && h >> bit[i] & 1;
         disc(r, t, spot[i], i < 2 ? 0xB03028 : 0x605860, on ? 255 : a); letters(r, spot[i], name[i], on ? 255 : a + (255 - a) / 2);
     }

@@ -30,8 +30,9 @@ try:
     for a, b in ((ROM, "rom.gb"), (DX, "dx.ips")):       # as the file chooser would leave them (the test image has no chooser)
         if a: adb("push", a, D + b); adb("shell", "chown", own, D + b); adb("shell", "restorecon", D + b)
     adb("shell", "sh", "-c", "'echo rom=%srom.gb > %ssettings.ini; chown %s %ssettings.ini; restorecon %ssettings.ini'" % (D, D, own, D, D))
-    start(); from PIL import Image; w, h = Image.open(OUT + "/1_first_start.png").size; z = min(w // 320, h // 200)      # PLAY with a finger, before there is a controller
-    adb("shell", "input", "tap", str((w - 320 * z) // 2 + 60 * z), str((h - 200 * z) // 2 + 29 * z)); time.sleep(2.5); shot("2a_hint_upright"); adb("shell", "am", "force-stop", ID); adb("shell", "rm", "-f", D + "resume.state")
+    def touch(x, y, wait=1.5): adb("shell", "input", "tap", str(x), str(y)); time.sleep(wait)      # places of the buttons as in host/touch.c for this screen, 1080 x 2340
+    start(); shot("2b_start_upright"); touch(907, 1665, 2.5); shot("2a_hint_upright"); touch(178, 1186); shot("2c_settings_upright"); touch(291, 1890, .7); touch(907, 1665); shot("2d_accessibility_upright")
+    adb("shell", "am", "force-stop", ID); adb("shell", "rm", "-f", D + "resume.state")
     # a controller made by Android's own test command; it stays while its input is open
     pad = subprocess.Popen(["adb", "-s", "emulator-5580", "shell", "uinput", "-"], env=env, stdin=subprocess.PIPE, text=True)
     def say(o): pad.stdin.write(json.dumps(o) + "\n"); pad.stdin.flush()
@@ -51,7 +52,7 @@ try:
     for _ in range(3): tap("B")
     shot("9_back"); adb("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(3); st = adb("shell", "ls", "-l", D).stdout; ok("the place is kept when the app goes to the background", "resume.state" in st)
     start(); shot("10_back_in"); ok("comes back from the background", bool(pid())); adb("shell", "am", "force-stop", ID); start(); shot("11_new_start"); tap("A"); time.sleep(2); shot("12_continue")
-    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "0"); adb("shell", "input", "tap", "300", "300"); time.sleep(2); shot("13_touch"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(3); adb("shell", "input", "tap", "1100", "500"); time.sleep(2); shot("14_sideways")
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "0"); adb("shell", "input", "tap", "300", "300"); time.sleep(2); shot("13_touch"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(3); adb("shell", "input", "tap", "1100", "500"); time.sleep(2); shot("14_sideways"); touch(178, 97); shot("15_settings_sideways"); adb("shell", "am", "force-stop", ID); start(); touch(285, 680); shot("16_start_sideways")
     ok("still running, nothing ended", bool(pid()) and not crash()); print("\n".join(crash())); open(OUT + "/logcat.txt", "w").write(adb("logcat", "-d").stdout)
 finally:
     if pad: pad.kill()
