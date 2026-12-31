@@ -4,7 +4,7 @@ import sys, os, subprocess, tempfile, shutil, random
 prog, rom = map(os.path.abspath, sys.argv[1:3]); env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software"); d = tempfile.mkdtemp(); bad = 0
 A, B, X, Y, BACK, START, L3, R3, L1, R1, UP, DOWN, LEFT, RIGHT = 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14
 NAME = ["a", "b", "select", "start", "right", "left", "up", "down"]
-OK, NO = B, A          # in the menus: the right button accepts, the lower one goes back
+OK, NO = A, B          # in the menus: the lower button accepts, the right one goes back
 def tap(b, w=8): return ["vb:%d:1" % b, "wait:%d" % w, "vb:%d:0" % b, "wait:%d" % w]
 def ask(b): return ["vb:%d:1" % b, "wait:6", "held", "vb:%d:0" % b, "wait:6"]
 def run(*c):
@@ -65,10 +65,10 @@ q = tempfile.mkdtemp(); subprocess.run([prog, "--script", "-", "--rom", rom, "--
 for old in ("", "dx_pictures=0\ncolor=0\n"):
     open(q + "/settings.ini", "w").write(old); subprocess.run([prog, "--rom", rom, "--data-dir", q, "--window", "320x288", "--ui", "wait:10,ok,wait:20,key:F8," % () + ",".join("wait:4,shot:%s/p%d.ppm" % (q, z) for z in range(8)) + ",quit"], env=env, capture_output=True, timeout=60); f = open(q + "/p7.ppm", "rb").read(); P2.append((f.count(b"\xff\x84\x73"), f.count(b"\x5a\x73\x9c")))       # his light red dots (more of them without DX: the light line round him) and blue ones; the fires move by the clock
 ok("DX is one look: an old 'DX pictures: Off' is ignored", P2[0] == P2[1] and P2[0][0] > 100 and P2[0][1] == 0 and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
-# the lower button accepts instead: chosen in the menu, kept, and the game's own buttons stay as they are
+# the right button accepts instead: chosen in the menu, kept, and the game's own buttons stay as they are
 q = tempfile.mkdtemp(); keep, d = d, q; r1 = run(tap(OK), ["wait:40"], tap(R3), tap(DOWN) * 3, tap(OK), tap(DOWN) * 3, H, tap(OK), H, tap(OK), H); s1 = SET(); os.remove(q + "/resume.state") if os.path.exists(q + "/resume.state") else None
 r2 = run(tap(OK), H, tap(NO), ["wait:40"], H, ask(A), ask(X), tap(R3), tap(OK), H); d = keep; shutil.rmtree(q)
-ok("the option Menu accepts: swaps the two buttons at once and after a restart, not in the game", r1[0][3] == 3 and r1[1][2] == r1[0][2] and r1[2][2] == 1 and s1["menu_lower_accepts"] == "1" and r2[0][2] == start_menu and [x[2] for x in r2[1:]] == [0] * 4 and r2[2][0] == 1 and r2[3][0] == 2)
+ok("the option Menu accepts: swaps the two buttons at once and after a restart, not in the game", r1[0][3] == 3 and r1[1][2] == r1[0][2] and r1[2][2] == 1 and s1["menu_right_accepts"] == "1" and r2[0][2] == start_menu and [x[2] for x in r2[1:]] == [0] * 4 and r2[2][0] == 1 and r2[3][0] == 2)
 import zipfile
 data = open(rom, "rb").read(); wrong = bytearray(data); wrong[5000] ^= 1
 def zipped(name, how, *files):

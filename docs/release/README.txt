@@ -7,10 +7,9 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     Menus as in all our programs: with a controller the right
-                     button (B, Circle) accepts and the lower one (A, Cross)
-                     goes back; Controls, Menu accepts swaps them. The game's
-                     own buttons stay as they were.
+                     New: Controls, Menu accepts. It swaps the two buttons that
+                     say OK and back in the menus (at first A/Cross: OK,
+                     B/Circle: back). The game's own buttons stay as they are.
   0.4.10  2026-12-30   Steam Deck / Linux 82C269CC, Windows 369281DE, Android
                      44F3698E.
                      The urn and other things to pick up have their dark red
@@ -129,8 +128,8 @@ CONTROLS (all can be changed: Settings > Controls)
   Fast forward       right trigger, hold    Tab, hold
   Menu: settings     hold Select + Start,   Esc
   and Quit game      or press right stick
-  In the menus       B/Circle: OK           Enter: OK
-                     A/Cross: back          Esc: back
+  In the menus       A/Cross: OK            Enter: OK
+                     B/Circle: back         Esc: back
                      (to swap them: Controls, Menu accepts)
   Save, load place 1                        F5, F8
   Full screen                               F11
