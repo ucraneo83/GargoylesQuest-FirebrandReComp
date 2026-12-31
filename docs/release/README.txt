@@ -7,9 +7,11 @@ and no game data are in here.
 BUILDS (newest first)
   @V@   @D@   Steam Deck / Linux program CRC32 @DECK@
                      Windows program CRC32 @WIN@, Android package @APK@
-                     Menus with the pages and words of all our programs: twelve
+                     Menus with the pages and words of all our programs (the
+                     right stick alone does not open them any more): twelve
                      save slots, each with a picture; Quit game asks once more;
-                     window size; a MENU button on the phone. New: Controls,
+                     window size; a MENU button on the phone; the start screen
+                     can be skipped (back again: Game options). New: Controls,
                      Menu accepts swaps the two buttons that say OK and back in
                      the menus (at first A/Cross: OK, B/Circle: back). The
                      game's own buttons stay as they are, and earlier saves
@@ -131,7 +133,7 @@ CONTROLS (all can be changed: Settings > Controls)
   Start / Select     Start / Back           Enter / right Shift
   Fast forward       right trigger, hold    Tab, hold
   Menu: settings     hold Select + Start,   Esc
-  and Quit game      or press right stick
+  and Quit game      or Select + L3
   In the menus       A/Cross: OK            Enter: OK
                      B/Circle: back         Esc: back
                      (to swap them: Controls, Menu accepts)

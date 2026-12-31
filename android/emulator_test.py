@@ -28,6 +28,8 @@ try:
     for a, b in ((ROM, "rom.gb"), (DX, "dx.ips")):       # as the file chooser would leave them (the test image has no chooser)
         if a: adb("push", a, D + b); adb("shell", "chown", own, D + b); adb("shell", "restorecon", D + b)
     adb("shell", "sh", "-c", "'echo rom=%srom.gb > %ssettings.ini; chown %s %ssettings.ini; restorecon %ssettings.ini'" % (D, D, own, D, D))
+    start(); from PIL import Image; w, h = Image.open(OUT + "/1_first_start.png").size; z = min(w // 320, h // 200)      # PLAY with a finger, before there is a controller
+    adb("shell", "input", "tap", str((w - 320 * z) // 2 + 60 * z), str((h - 200 * z) // 2 + 29 * z)); time.sleep(2.5); shot("2a_hint_upright"); adb("shell", "am", "force-stop", ID); adb("shell", "rm", "-f", D + "resume.state"); done = []
     # a controller made by Android's own test command; it stays while its input is open
     pad = subprocess.Popen(["adb", "-s", "emulator-5580", "shell", "uinput", "-"], env=env, stdin=subprocess.PIPE, text=True)
     def say(o): pad.stdin.write(json.dumps(o) + "\n"); pad.stdin.flush()
@@ -39,13 +41,18 @@ try:
     def tap(k, w=.12): ev(k, 1); time.sleep(w); ev(k, 0); time.sleep(.35)
     start(); shot("2_with_rom"); tap("A"); time.sleep(11); shot("3_title"); tap("START"); time.sleep(3); tap("START"); time.sleep(4); shot("4_game")
     for _ in range(6): tap("A"); time.sleep(.5)
-    shot("5_talk"); tap("R3"); time.sleep(1); shot("6_menu")
-    for k in ("DOWN", "DOWN", "DOWN", "A", "DOWN", "A", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "A"): tap(k)       # Settings > Controls > Controller > A (jump)
+    shot("5_talk"); ev("SELECT", 1); time.sleep(.2); tap("L3"); ev("SELECT", 0); time.sleep(1); shot("6_menu")
+    for k in ("DOWN", "DOWN", "DOWN", "A", "DOWN", "A", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "DOWN", "A"):
+        if k == "A" and "controls" in done and "controller" not in done: done.append("controller")
+        tap(k)
+        if k == "A" and "controls" not in done: done.append("controls"); shot("6a_controls")
+        elif done[-1] == "controller": done.append("-"); shot("6b_controller")
+    #      # Settings > Controls > Controller > A (jump)
     shot("7_choose"); tap("Y"); shot("8_chosen"); ok("a button is changed with the controller and written down", cfg().get("pad_a") == "3")
     for _ in range(3): tap("B")
     shot("9_back"); adb("shell", "input", "keyevent", "KEYCODE_HOME"); time.sleep(3); st = adb("shell", "ls", "-l", D).stdout; ok("the place is kept when the app goes to the background", "resume.state" in st)
     start(); shot("10_back_in"); ok("comes back from the background", bool(pid())); adb("shell", "am", "force-stop", ID); start(); shot("11_new_start"); tap("A"); time.sleep(2); shot("12_continue")
-    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "0"); adb("shell", "input", "tap", "300", "300"); time.sleep(2); shot("13_touch")
+    adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "0"); adb("shell", "input", "tap", "300", "300"); time.sleep(2); shot("13_touch"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(3); adb("shell", "input", "tap", "1100", "500"); time.sleep(2); shot("14_sideways")
     ok("still running, nothing ended", bool(pid()) and not crash()); print("\n".join(crash())); open(OUT + "/logcat.txt", "w").write(adb("logcat", "-d").stdout)
 finally:
     if pad: pad.kill()

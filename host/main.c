@@ -37,7 +37,7 @@ static const char *BKEY[B_COUNT] = {"a", "b", "select", "start", "right", "left"
 enum { K_FAST = B_COUNT, KEYS };
 #define AXIS 100            /* pad codes from here: 100 + axis * 2 + (1 if positive) */
 static struct {
-    int color, size, full, limit, volume, flash, speed, dead, vsync, god, touch, tsize, win, right;       /* right: 1 = in the menus the right button (B, Circle) accepts; 0 = the lower one (A, Cross), as in all our programs (user, 2026-12-30) */
+    int color, size, full, limit, volume, flash, speed, dead, vsync, god, touch, tsize, win, skip, right;       /* right: 1 = in the menus the right button (B, Circle) accepts; 0 = the lower one (A, Cross), as in all our programs (user, 2026-12-30) */
     int key[KEYS], pad[KEYS];
     char rom[1024];
 } cfg;
@@ -59,7 +59,7 @@ static void path_of(char *out, size_t n, const char *name) { snprintf(out, n, "%
 static const struct { const char *name; int *v, lo, hi; } OPT[] = {
     {"color", &cfg.color, 0, 2}, {"size", &cfg.size, 0, 1}, {"fullscreen", &cfg.full, 0, 1}, {"no_sprite_limit", &cfg.limit, 0, 1},
     {"volume", &cfg.volume, 0, 100}, {"reduced_flashing", &cfg.flash, 0, 1}, {"speed", &cfg.speed, 50, 200}, {"dead_zone", &cfg.dead, 10, 80}, {"god_mode", &cfg.god, 0, 1},
-    {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}, {"window_size", &cfg.win, 0, 12}, {"menu_right_accepts", &cfg.right, 0, 1}};
+    {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}, {"window_size", &cfg.win, 0, 12}, {"skip_start_screen", &cfg.skip, 0, 1}, {"menu_right_accepts", &cfg.right, 0, 1}};
 static int touch_on = ANDROID_APP, touch_shown = 1;      /* a screen with buttons on it; they go away while a controller is used */
 static void cfg_save(void) {
     char p[1100], t[1100]; path_of(p, sizeof p, "settings.ini"); path_of(t, sizeof t, "settings.ini.new"); FILE *f = fopen(t, "w");      /* written aside first: a full disk never empties the old one */
@@ -270,7 +270,8 @@ static void build(void) {
         add("Leaves out lightning and the blinking of bosses.", "Reduced flashing", "%s", cfg.flash ? "On" : "Off"); break;
     case M_TEST:
         add("Slower or faster play. Sound follows.", "Game speed", "%d%%", cfg.speed);
-        add("No damage, no death. Off: the game as it was made.", "God mode", "%s", cfg.god ? "On" : "Off"); break;
+        add("No damage, no death. Off: the game as it was made.", "God mode", "%s", cfg.god ? "On" : "Off");
+        add("Skipped: the game begins at once where you left it.", "Start screen", cfg.skip ? "Skipped" : "Shown"); break;
     case M_STATES:
         thumb_load(); if (slot == BEFORE) snprintf(w, sizeof w, "Last"); else snprintf(w, sizeof w, "%d", slot);
         add(slot == BEFORE ? "Last: where you were before the last start or reset." : "Twelve slots, and Last. F5 saves in slot 1, F8 loads it.", "Slot", "%s", w);
@@ -280,7 +281,8 @@ static void build(void) {
     case M_START:
         if (has_resume) { state_when(w, sizeof w, 0); add("Go on exactly where you left the game.", "Continue", "%s", w); }
         add(has_resume ? "From the title screen. The place of Continue stays: Save states, slot Last." : "From the title screen. There you can also type a password.", "Play", NULL);
-        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Another copy of the ROM, as it is or in a zip.", "Choose ROM", NULL); add("Ends the program.", "Exit game", NULL); break;
+        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Another copy of the ROM, as it is or in a zip.", "Choose ROM", NULL);
+        add("The game then begins at once. Back again: Game options.", "Skip this screen next time", cfg.skip ? "On" : "Off"); add("Ends the program.", "Exit game", NULL); break;
     case M_WRONG:
         add(wrong_file ? "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F, as it is or in a zip. Not the DX version." : "Your own Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip.", "Choose ROM", NULL);
         add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Ends the program.", "Exit game", NULL); break;
@@ -323,7 +325,7 @@ static void begin(int resume) {
     }
     if (!core_start(rom, sample)) { say("Not enough memory"); return; }
     running = 1; open_menu(M_NONE); int pad = 0; for (int i = 0; i < 8; i++) if (pads[i]) pad = 1;
-    say(pad ? ANDROID_APP ? "Menu: hold Select + Start" : "Menu: hold Select + Start, or Esc" : touch_on ? "Menu: tap MENU" : "Menu: Esc"); note_until = ticks() + 5000;
+    say(pad ? ANDROID_APP ? "Menu: hold Select + Start" : "Menu: hold Select + Start, or Esc" : touch_on ? "Menu: the MENU button" : "Menu: Esc"); note_until = ticks() + 5000;
     if (resume) { char p[1100]; state_path(p, sizeof p, 0); if (!core_load(p)) say("That place cannot be loaded; from the title"); }
 }
 static void find_dx(void) { if (rom_ok) { core_dx_own(rom); dx_ok = 1; } }
@@ -368,8 +370,9 @@ static void act(int a) {
         else browse_to(!strcmp(R[r].label, ".."));
         return;
     case M_START: case M_WRONG:
+        if (menu == M_WRONG) r = r == 0 ? 3 : r == 1 ? 2 : 5; else if (!has_resume) r++;
+        if (r == 4) { cfg.skip ^= 1; break; }
         if (!ok) return;
-        if (menu == M_WRONG) r = r == 0 ? 3 : r == 1 ? 2 : 4; else if (!has_resume) r++;
         if (r == 0) begin(1); else if (r == 1) begin(0); else if (r == 2) { home = menu; open_menu(M_MAIN); } else if (r == 3) open_menu(M_BROWSE); else quit = 1;
         return;
     case M_MAIN:
@@ -402,7 +405,8 @@ static void act(int a) {
     case M_ACCESS: cfg.flash ^= 1; break;
     case M_TEST:
         if (r == 0) { static const int s[] = {50, 75, 100, 125, 150, 200}; int i = 0; while (i < 5 && s[i] < cfg.speed) i++; i += d; if (i < 0) i = ok ? 5 : 0; if (i > 5) i = ok ? 0 : 5; cfg.speed = s[i]; }
-        else cfg.god ^= 1;
+        else if (r == 1) cfg.god ^= 1;
+        else cfg.skip ^= 1;
         break;
     case M_STATES:
         if (r == 0) { slot = cyc(slot - 1, d, BEFORE) + 1; confirm_row = -1; }
@@ -417,11 +421,11 @@ static void cartridge(int x, int y) { for (int j = 0; j < CART_H; j++) for (int 
 static void textc(int y, uint32_t c, const char *s) { text((MW - (int)strlen(s) * 6 + 1) / 2, y, c, s); }
 static void help2(const char *s) {            /* the help of a line, in the middle, on one or two lines */
     char a[128], *b; int n = (int)strlen(s), cut = n; if (n > 49) { cut = 49; while (cut > 0 && s[cut] != ' ') cut--; }
-    snprintf(a, sizeof a, "%s", s); a[cut] = 0; b = cut < n ? a + cut + 1 : NULL; textc(154, C_HEAD, a); if (b) textc(163, C_HEAD, b);
+    snprintf(a, sizeof a, "%s", s); for (char *c = a; *c; c++) *c = (char)SDL_toupper(*c); a[cut] = 0; b = cut < n ? a + cut + 1 : NULL; textc(154, C_HEAD, a); if (b) textc(163, C_HEAD, b);
 }
 static int settable(void) {                   /* left and right change this line */
     const char *v = R[row].value;
-    return v[0] && v[0] != '>' && ((menu == M_MAIN && main_id(row) == H_VOLUME) || (menu == M_STATES && !row) || (is_sub(menu) && menu != M_KEYS && menu != M_PAD && menu != M_STATES));
+    return v[0] && v[0] != '>' && ((menu == M_MAIN && main_id(row) == H_VOLUME) || (menu == M_STATES && !row) || (menu == M_START && row == rn - 2) || (is_sub(menu) && menu != M_KEYS && menu != M_PAD && menu != M_STATES));
 }
 static void draw_menu(void) {
     static const char *title[] = {"", "SETTINGS", "PICTURE", "SOUND", "CONTROLS", "KEYBOARD", "CONTROLLER", "ACCESSIBILITY", "SAVE STATES", "GARGOYLE'S QUEST", "CHOOSE YOUR ROM", "GARGOYLE'S QUEST", "GAME OPTIONS"};
@@ -437,7 +441,8 @@ static void draw_menu(void) {
             int right = list || first ? MW - 90 : menu == M_STATES ? 150 : MW - 16, on = i == row, id = menu == M_MAIN ? main_id(i) : -1;      /* beside it stands the cartridge, or the picture of the save */
             if (on) box(10, y - 2, right == MW - 16 ? MW - 20 : right - 4, 11, C_BAR);
             char l[60], v[80]; snprintf(l, sizeof l, "%.*s", list ? 34 : R[i].value[0] ? 34 : 46, R[i].label); snprintf(v, sizeof v, "%s", R[i].value);
-            if (!list) { for (char *c = l; *c; c++) *c = (char)SDL_toupper(*c); for (char *c = v; *c; c++) *c = (char)SDL_toupper(*c); }
+            if (!list || bkind[i] > 1) for (char *c = l; *c; c++) *c = (char)SDL_toupper(*c);
+            for (char *c = v; *c; c++) *c = (char)SDL_toupper(*c);
             if (on && settable()) { char w[84]; snprintf(w, sizeof w, "< %s >", v); snprintf(v, sizeof v, "%s", w); }
             if (on) text(12, y, C_HEAD, ">");
             text(22, y, on ? C_HEAD : menu == M_STATES && ((i == 1 && slot == BEFORE) || (i == 2 && !strcmp(thumb_when, "empty"))) ? C_DIM : C_TEXT, l); if (!list || strlen(R[i].label) < 27) textr(right, y, on ? C_HEAD : C_VAL, v);
@@ -447,10 +452,10 @@ static void draw_menu(void) {
         if (list) cartridge(MW - 80, 48);
         if (first) {
             cartridge(MW - 80, 26); textc(114, C_TEXT, rom_ok ? "ROM FOUND: GARGOYLE'S QUEST (USA, EUROPE)" : wrong_file ? "THAT FILE IS NOT THE RIGHT ROM" : "NO ROM CHOSEN YET");
-            textc(128, C_DIM, touch_on ? "MENU IN THE GAME: TAP MENU, OR SELECT + START" : "MENU IN THE GAME: ESC, OR HOLD SELECT + START");
+            textc(128, C_DIM, touch_on ? "MENU IN THE GAME: THE MENU BUTTON" : "MENU IN THE GAME: ESC, OR HOLD SELECT + START");
         }
         if (menu == M_ACCESS) { textc(122, C_DIM, "SMALL FLASHES STAY. THIS IS"); textc(133, C_DIM, "NO GUARANTEE OF SAFETY."); }
-        if (menu == M_CONTROLS && !touch_on) { textc(110, C_DIM, "THIS MENU: HOLD SELECT + START, OR R3, OR ESC"); textc(121, C_DIM, "SAVE IN SLOT 1: F5   LOAD IT: F8"); }
+        if (menu == M_CONTROLS && !touch_on) { textc(104, C_DIM, "THIS MENU: SELECT + L3, OR ESC,"); textc(115, C_DIM, "OR HOLD SELECT + START"); textc(130, C_DIM, "SAVE IN SLOT 1: F5   LOAD IT: F8"); }
         if (menu == M_STATES) {
             const char *in = !strcmp(thumb_when, "empty") ? "EMPTY" : "NO PICTURE"; box(200, 28, TW + 4, TH + 4, C_DIM); box(202, 30, TW, TH, C_BG);
             if (thumb_there) { for (int j = 0; j < TH; j++) for (int i = 0; i < TW; i++) { const uint8_t *q = thumb + (j * TW + i) * 3; sheet[(30 + j) * MW + 202 + i] = 0xFF000000u | (uint32_t)q[0] << 16 | (uint32_t)q[1] << 8 | q[2]; } }
@@ -463,7 +468,7 @@ static void draw_menu(void) {
         if (touch_on && touch_shown) { textc(175, C_DIM, "TAP A LINE"); if (!no_back) textc(185, C_DIM, "TAP HERE: BACK"); }
         else {
             char h[80]; const char *yes = cfg.right ? "B/CIRCLE" : "A/CROSS", *no = cfg.right ? "A/CROSS" : "B/CIRCLE";
-            textc(175, C_DIM, first || list ? "UP/DOWN MOVE" : "UP/DOWN MOVE  LEFT/RIGHT SET");
+            textc(175, C_DIM, (first || list) && !settable() ? "UP/DOWN MOVE" : "UP/DOWN MOVE  LEFT/RIGHT SET");
             if (no_back) snprintf(h, sizeof h, "%s OK", yes); else snprintf(h, sizeof h, "%s %s  %s BACK", yes, menu == M_KEYS || menu == M_PAD ? "CHANGE" : "OK", no);
             textc(185, C_DIM, h);
         }
@@ -668,7 +673,7 @@ static void event(const SDL_Event *e) {
     case SDL_CONTROLLERBUTTONDOWN: {
         int b = e->cbutton.button; touch_shown = 0;
         if (waiting >= 0 && menu == M_PAD) { if (!arm) rebind(b, 1); break; }
-        if (b == SDL_CONTROLLER_BUTTON_RIGHTSTICK || (b == SDL_CONTROLLER_BUTTON_LEFTSTICK && pad_on(SDL_CONTROLLER_BUTTON_BACK))
+        if ((b == SDL_CONTROLLER_BUTTON_LEFTSTICK && pad_on(SDL_CONTROLLER_BUTTON_BACK))
             || (b == SDL_CONTROLLER_BUTTON_START && pad_on(SDL_CONTROLLER_BUTTON_BACK)) || (b == SDL_CONTROLLER_BUTTON_BACK && pad_on(SDL_CONTROLLER_BUTTON_START))) { toggle_menu(); break; }      /* the last for controllers whose sticks cannot be pressed */
         if (menu && (b == SDL_CONTROLLER_BUTTON_A || b == SDL_CONTROLLER_BUTTON_B)) { if ((b == SDL_CONTROLLER_BUTTON_B) == cfg.right) { if (moved_by(1)) act(A_OK); arm = 1; } else if (moved_by(1)) act(A_BACK); }
         break; }
@@ -819,6 +824,7 @@ int main(int argc, char **argv) {
     state_path(p, sizeof p, 0); struct stat st; has_resume = !stat(p, &st);
     if (!bdir[0]) { char *b = SDL_GetBasePath(); snprintf(bdir, sizeof bdir, "%s", b ? b : "/"); SDL_free(b); }
     open_menu(rom_ok ? M_START : ANDROID_APP ? M_WRONG : M_BROWSE);
+    if (rom_ok && cfg.skip) begin(has_resume);      /* the start screen comes back by itself when the ROM is missing */
     double freq = (double)SDL_GetPerformanceFrequency(), next = 0; Uint32 kept = SDL_GetTicks(); int was_menu = 1;
     while (!quit) {
         SDL_Event e; while (SDL_PollEvent(&e)) event(&e);
