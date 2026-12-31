@@ -37,7 +37,7 @@ static const char *BKEY[B_COUNT] = {"a", "b", "select", "start", "right", "left"
 enum { K_FAST = B_COUNT, KEYS };
 #define AXIS 100            /* pad codes from here: 100 + axis * 2 + (1 if positive) */
 static struct {
-    int color, size, full, limit, volume, flash, speed, dead, vsync, god, touch, tsize;
+    int color, size, full, limit, volume, flash, speed, dead, vsync, god, touch, tsize, lower;       /* lower: 1 = in the menus the lower button (A, Cross) accepts; 0 = the right one (B, Circle), as in all our programs (user, 2026-12-30) */
     int key[KEYS], pad[KEYS];
     char rom[1024];
 } cfg;
@@ -59,7 +59,7 @@ static void path_of(char *out, size_t n, const char *name) { snprintf(out, n, "%
 static const struct { const char *name; int *v, lo, hi; } OPT[] = {
     {"color", &cfg.color, 0, 2}, {"size", &cfg.size, 0, 1}, {"fullscreen", &cfg.full, 0, 1}, {"no_sprite_limit", &cfg.limit, 0, 1},
     {"volume", &cfg.volume, 0, 100}, {"reduced_flashing", &cfg.flash, 0, 1}, {"speed", &cfg.speed, 50, 200}, {"dead_zone", &cfg.dead, 10, 80}, {"god_mode", &cfg.god, 0, 1},
-    {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}};
+    {"touch_opacity", &cfg.touch, 0, 100}, {"touch_size", &cfg.tsize, 70, 130}, {"menu_lower_accepts", &cfg.lower, 0, 1}};
 static int touch_on = ANDROID_APP, touch_shown = 1;      /* a screen with buttons on it; they go away while a controller is used */
 static void cfg_save(void) {
     char p[1100], t[1100]; path_of(p, sizeof p, "settings.ini"); path_of(t, sizeof t, "settings.ini.new"); FILE *f = fopen(t, "w");      /* written aside first: a full disk never empties the old one */
@@ -205,7 +205,7 @@ static void list_dir(void) {
     if (o) closedir(o);
     qsort(d, (size_t)dn, sizeof *d, cmp_row); qsort(f, (size_t)fn, sizeof *f, cmp_row);
     const char *h = "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F, as it is or in a zip. Your own copy; none comes with this program.";
-    rn = 0; bkind[rn] = 2; add("Picture, sound, controls, accessibility: also before a game is chosen.", "Settings", ">>"); bkind[rn] = 3; add("Ends the program.", "Exit game", NULL);
+    rn = 0; bkind[rn] = 2; add("Picture, sound, controls, accessibility: also before a game is chosen.", "Settings", ">>"); bkind[rn] = 3; add("Ends the program.", "Quit game", NULL);
     bkind[rn] = 0; add(h, "..", "up"); row = fn ? 3 : 2;
     for (int i = 0; i < fn; i++) { bkind[rn] = 1; add(h, f[i].label, "%s", f[i].value); }
     for (int i = 0; i < dn && rn < COUNT(R); i++) { bkind[rn] = 0; add(h, d[i].label, "folder"); }
@@ -231,7 +231,7 @@ static void build(void) {
         case H_STATES: add("Four places to save anywhere in the game.", "Save states", ">>"); break;
         case H_RESET: add("Back to the title. Where you were is kept: Save states, Load before the last start.", "Reset game", confirm_row == H_RESET ? "press again" : NULL); break;
         case H_RESUME: add("Back to the game.", "Resume", NULL); break;
-        case H_EXIT: add(running ? "Ends the program. Your place is kept: you can go on from here next time." : "Ends the program.", "Exit game", NULL); break;
+        case H_EXIT: add(running ? "Ends the program. Your place is kept: you can go on from here next time." : "Ends the program.", "Quit game", NULL); break;
         }
         break;
     case M_PICTURE:
@@ -242,6 +242,7 @@ static void build(void) {
     case M_CONTROLS:
         add("Keys for the game.", "Keyboard", ">>"); add("Buttons for the game. The left stick always moves too.", "Controller", ">>");
         add("How far the stick must be pushed before it counts.", "Stick dead zone", "%d%%", cfg.dead);
+        add("In menus only, not in the game.", "Menu accepts", cfg.lower ? "A/Cross" : "B/Circle");
         
         if (touch_on) { add("How clearly the buttons on the screen are seen. They go away while a controller is used.", "Screen buttons", cfg.touch ? "%d%%" : "hidden", cfg.touch); add("Larger or smaller buttons on the screen.", "Size of the buttons", "%d%%", cfg.tsize); }
         break;
@@ -263,11 +264,11 @@ static void build(void) {
     case M_START:
         if (has_resume) { state_when(w, sizeof w, 0); add("Go on exactly where you left the game.", "Continue", "%s", w); }
         add(has_resume ? "The game from its title screen. The place of Continue is then kept under Settings, Save states: Load before the last start." : "The game from its title screen. There you can also type a password.", "Start from the title", NULL);
-        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Another copy of the ROM.", "Choose another file", NULL); add("Ends the program.", "Exit game", NULL); break;
+        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Another copy of the ROM.", "Choose another file", NULL); add("Ends the program.", "Quit game", NULL); break;
     case M_WRONG:
         add(wrong_file ? "Gargoyle's Quest (USA, Europe), 128 KB, CRC32 0030E61F. The DX version (.gbc) is not it: the colours are made by this program."
             : "Your own copy of Gargoyle's Quest (USA, Europe), 128 KB, as it is or in a zip. None comes with this program.", wrong_file ? "Choose another file" : "Choose the ROM", NULL);
-        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Ends the program.", "Exit game", NULL); break;
+        add("Picture, sound, controls, accessibility.", "Settings", ">>"); add("Ends the program.", "Quit game", NULL); break;
     }
     if (menu == M_KEYS || menu == M_PAD) add(menu == M_KEYS ? "All keys as at first." : "All buttons and the dead zone as at first.", "Standard buttons", NULL);
     if (is_sub(menu)) add("", "Back", NULL);
@@ -305,7 +306,7 @@ static void begin(int resume) {
     }
     if (!core_start(rom, sample)) { say("Not enough memory"); return; }
     running = 1; open_menu(M_NONE); int pad = 0; for (int i = 0; i < 8; i++) if (pads[i]) pad = 1;
-    say(pad ? "Menu and exit: press the right stick" : touch_on ? "Menu and exit: the = button" : "Menu and exit: Esc"); note_until = ticks() + 5000;
+    say(pad ? "Menu: hold Select + Start" : touch_on ? "Menu: the = button" : "Menu: Esc"); note_until = ticks() + 5000;
     if (resume) { char p[1100]; state_path(p, sizeof p, 0); if (!core_load(p)) say("That place cannot be loaded; from the title"); }
 }
 static void find_dx(void) { if (rom_ok) { core_dx_own(rom); dx_ok = 1; } }
@@ -368,8 +369,9 @@ static void act(int a) {
         break;
     case M_CONTROLS:
         if (r == 2) { cfg.dead += d * 5; if (cfg.dead < 10) cfg.dead = ok ? 80 : 10; if (cfg.dead > 80) cfg.dead = ok ? 10 : 80; }
-        else if (r == 3) { cfg.touch += d * 10; if (cfg.touch > 100) cfg.touch = ok ? 0 : 100; if (cfg.touch < 0) cfg.touch = 0; }
-        else if (r == 4) { cfg.tsize += d * 10; if (cfg.tsize > 130) cfg.tsize = ok ? 70 : 130; if (cfg.tsize < 70) cfg.tsize = 70; }
+        else if (r == 3) cfg.lower ^= 1;
+        else if (r == 4) { cfg.touch += d * 10; if (cfg.touch > 100) cfg.touch = ok ? 0 : 100; if (cfg.touch < 0) cfg.touch = 0; }
+        else if (r == 5) { cfg.tsize += d * 10; if (cfg.tsize > 130) cfg.tsize = ok ? 70 : 130; if (cfg.tsize < 70) cfg.tsize = 70; }
         else { open_menu(r ? M_PAD : M_KEYS); return; }
         break;
     case M_KEYS: case M_PAD:
@@ -417,7 +419,11 @@ static void draw_menu(void) {
         if (menu == M_BROWSE) cartridge(MW - 80, 48); else if (menu == M_START || menu == M_WRONG) cartridge((MW - CART_W) / 2 + (menu == M_START && rn > 4 ? 40 : 0), 75);
         box(10, 152, MW - 20, 1, C_BAR); if (R[row].help) para(16, 154, 48, C_HEAD, R[row].help);
         if (touch_on && touch_shown) text(16, 187, C_DIM, menu == M_START || menu == M_WRONG ? "Tap a line" : "Tap a line: choose    Tap here: back");
-        else text(16, 187, C_DIM, menu == M_START || menu == M_WRONG || (menu == M_BROWSE && !rom_ok && row == 1) ? "Up/Down move  A ok" : menu == M_BROWSE && !rom_ok ? "Up/Down move  A ok  B exit" : "Up/Down move  Left/Right set  A ok  B back");
+        else {
+            int first = menu == M_START || menu == M_WRONG, bare = menu == M_BROWSE && !rom_ok; char h[80];
+            snprintf(h, sizeof h, "%s  %s OK%s%s%s", R[row].value[0] && R[row].value[0] != '>' && ((menu == M_MAIN && main_id(row) == H_VOLUME) || (is_sub(menu) && menu != M_KEYS && menu != M_PAD && menu != M_STATES)) ? "Left/Right set" : "Up/Down move", cfg.lower ? "A/Cross" : "B/Circle", first || (bare && row == 1) ? "" : "  ", first || (bare && row == 1) ? "" : cfg.lower ? "B/Circle" : "A/Cross", first || (bare && row == 1) ? "" : bare ? " quit" : " back");
+            text(16, 187, C_DIM, h);
+        }
     }
     if (note[0] && ticks() < note_until) {
         int w = (int)strlen(note) * 6 + 12; box((MW - w) / 2, menu ? 172 : 4, w, 13, C_BAR); text((MW - w) / 2 + 6, menu ? 175 : 7, 0xFFFFFFFFu, note);
@@ -622,7 +628,7 @@ static void event(const SDL_Event *e) {
         if (waiting >= 0 && menu == M_PAD) { if (!arm) rebind(b, 1); break; }
         if (b == SDL_CONTROLLER_BUTTON_RIGHTSTICK || (b == SDL_CONTROLLER_BUTTON_LEFTSTICK && pad_on(SDL_CONTROLLER_BUTTON_BACK))
             || (b == SDL_CONTROLLER_BUTTON_START && pad_on(SDL_CONTROLLER_BUTTON_BACK)) || (b == SDL_CONTROLLER_BUTTON_BACK && pad_on(SDL_CONTROLLER_BUTTON_START))) { toggle_menu(); break; }      /* the last for controllers whose sticks cannot be pressed */
-        if (menu && b == SDL_CONTROLLER_BUTTON_A) { if (moved_by(1)) act(A_OK); arm = 1; } else if (menu && b == SDL_CONTROLLER_BUTTON_B) { if (moved_by(1)) act(A_BACK); }
+        if (menu && (b == SDL_CONTROLLER_BUTTON_A || b == SDL_CONTROLLER_BUTTON_B)) { if ((b == SDL_CONTROLLER_BUTTON_A) == cfg.lower) { if (moved_by(1)) act(A_OK); arm = 1; } else if (moved_by(1)) act(A_BACK); }
         break; }
     case SDL_CONTROLLERAXISMOTION:
         if (waiting >= 0 && menu == M_PAD && (e->caxis.value > 24000 || (e->caxis.value < -24000 && e->caxis.axis < 4))) rebind(AXIS + e->caxis.axis * 2 + (e->caxis.value > 0), 1);

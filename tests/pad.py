@@ -4,6 +4,7 @@ import sys, os, subprocess, tempfile, shutil, random
 prog, rom = map(os.path.abspath, sys.argv[1:3]); env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software"); d = tempfile.mkdtemp(); bad = 0
 A, B, X, Y, BACK, START, L3, R3, L1, R1, UP, DOWN, LEFT, RIGHT = 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14
 NAME = ["a", "b", "select", "start", "right", "left", "up", "down"]
+OK, NO = B, A          # in the menus: the right button accepts, the lower one goes back
 def tap(b, w=8): return ["vb:%d:1" % b, "wait:%d" % w, "vb:%d:0" % b, "wait:%d" % w]
 def ask(b): return ["vb:%d:1" % b, "wait:6", "held", "vb:%d:0" % b, "wait:6"]
 def run(*c):
@@ -14,17 +15,17 @@ def run(*c):
     return r
 def ok(t, c):
     global bad; print("ok   " if c else "FAIL ", t); bad += not c
-start = tap(A) + ["wait:40"]; start_menu = run(["held"])[0][2]
+start = tap(OK) + ["wait:40"]; start_menu = run(["held"])[0][2]
 r = run(start, *[ask(b) for b in (A, X, BACK, START, RIGHT, LEFT, UP, DOWN)], ["va:0:30000", "wait:6", "held", "va:0:0", "wait:6", "va:5:32000", "wait:6", "held", "va:5:0", "wait:6"])
 ok("out of the box: the menu, then all eight buttons, stick and fast forward", len(r) == 10 and all(x[2] == 0 for x in r) and [x[0] for x in r[:8]] == [1 << i for i in range(8)] and r[8][0] == 1 << 4 and r[9][1])
 os.remove(d + "/resume.state") if os.path.exists(d + "/resume.state") else None
-r = run(start, tap(R3), ["held"], tap(R3), ["held", "vb:%d:1" % BACK, "wait:4"], tap(START), ["vb:%d:0" % BACK, "wait:6", "held"], tap(DOWN), tap(DOWN), ["held"], tap(B), ["held"])
+r = run(start, tap(R3), ["held"], tap(R3), ["held", "vb:%d:1" % BACK, "wait:4"], tap(START), ["vb:%d:0" % BACK, "wait:6", "held"], tap(DOWN), tap(DOWN), ["held"], tap(NO), ["held"])
 ok("the settings open with a stick button or Back + Start, are walked through and closed", [x[2] for x in r] == [1, 0, 1, 1, 0] and r[3][3] == 2)
 # every button changed: Settings > Controls > Controller, line i, A, the new button
 new = [Y, L1, L3, R1, UP, DOWN, LEFT, RIGHT]; os.remove(d + "/resume.state")
-go = tap(R3) + tap(DOWN) * 3 + tap(A) + tap(DOWN) + tap(A); c = []
-for i, b in enumerate(new): c += tap(A) + ["wait:6"] + tap(b) + ["held"] + tap(DOWN)
-r = run(start, go, c, tap(B) * 3, ["wait:10"], *[ask(b) for b in new])
+go = tap(R3) + tap(DOWN) * 3 + tap(OK) + tap(DOWN) + tap(OK); c = []
+for i, b in enumerate(new): c += tap(OK) + ["wait:6"] + tap(b) + ["held"] + tap(DOWN)
+r = run(start, go, c, tap(NO) * 3, ["wait:10"], *[ask(b) for b in new])
 ok("while a button is chosen the line stays where it is", [x[3] for x in r[:8]] == list(range(8)))
 ok("all eight buttons changed", len(r) == 16 and [x[0] for x in r[8:]] == [1 << i for i in range(8)])
 s = dict(l.strip().split("=", 1) for l in open(d + "/settings.ini") if "=" in l); ok("written to the settings", [int(s["pad_" + n]) for n in NAME] == new)
@@ -44,26 +45,30 @@ ok("the left stick moves one line a push, also a shaky one; held, it goes on slo
 # the Steam Deck's desktop: every push comes as a key too, a little before or after
 os.remove(d + "/resume.state"); W = ["wait:20"]
 r = run(start, tap(R3), W, ["key:Down"] + V(32000, 0, 6) + V(0, 0, 6), W, H, V(32000, 0, 3) + ["key:Down", "wait:4"] + V(0, 0, 6), W, H, tap(DOWN, 1) + ["key:Down"], W, H,
-        ["vb:%d:1" % A, "key:Return", "wait:4", "vb:%d:0" % A], W, H, ["key:Escape", "vb:%d:1" % B, "wait:4", "vb:%d:0" % B], W, H, ["vb:%d:1" % B, "wait:2", "key:Escape", "vb:%d:0" % B], W, H)
+        ["vb:%d:1" % OK, "key:Return", "wait:4", "vb:%d:0" % OK], W, H, ["key:Escape", "vb:%d:1" % NO, "wait:4", "vb:%d:0" % NO], W, H, ["vb:%d:1" % NO, "wait:2", "key:Escape", "vb:%d:0" % NO], W, H)
 ok("sent as keys as well, a push or a button still counts once", [x[3] for x in r[:3]] == [1, 2, 3] and [x[2] for x in r[:3]] == [1, 1, 1] and r[3][2] not in (0, 1) and r[4][2] == 1 and r[5][2] == 0)
 os.remove(d + "/resume.state"); r = run(start, *[ask(b) for b in new]); ok("still so after the next start", [x[0] for x in r] == [1 << i for i in range(8)])
 # the standard menu: order, the volume in the hub, Back, standard buttons
 os.remove(d + "/resume.state") if os.path.exists(d + "/resume.state") else None; SET = lambda: dict(l.strip().split("=", 1) for l in open(d + "/settings.ini") if "=" in l)
-v0 = int(SET()["volume"]); r = run(start, tap(R3), tap(DOWN), tap(DOWN), tap(LEFT), tap(LEFT), H, tap(DOWN), tap(A), H, tap(UP), H, tap(A), H, tap(A), tap(DOWN), tap(A), tap(UP), tap(UP), H, tap(A), tap(DOWN), H, tap(A), H, tap(UP), tap(UP), H)
+v0 = int(SET()["volume"]); r = run(start, tap(R3), tap(DOWN), tap(DOWN), tap(LEFT), tap(LEFT), H, tap(DOWN), tap(OK), H, tap(UP), H, tap(OK), H, tap(OK), tap(DOWN), tap(OK), tap(UP), tap(UP), H, tap(OK), tap(DOWN), H, tap(OK), H, tap(UP), tap(UP), H)
 s = SET(); std = dict(pad_a=0, pad_b=2, pad_select=4, pad_start=6)
-ok("standard menu: volume in the hub, Back as the last line, standard buttons for the controller", int(s["volume"]) == v0 - 20 and [(x[2], x[3]) for x in r] == [(1, 2), (4, 0), (4, 3), (1, 3), (6, 9), (6, 10), (4, 1), (4, 3)] and all(int(s[k]) == w for k, w in std.items()))
+ok("standard menu: volume in the hub, Back as the last line, standard buttons for the controller", int(s["volume"]) == v0 - 20 and [(x[2], x[3]) for x in r] == [(1, 2), (4, 0), (4, 4), (1, 3), (6, 9), (6, 10), (4, 1), (4, 4)] and all(int(s[k]) == w for k, w in std.items()))
 # without a ROM: the list of files has settings and an exit
 e = tempfile.mkdtemp(); shutil.copy(prog, e + "/game"); open(e + "/other.gb", "wb").write(bytes(1000)); os.mkdir(e + "/sub")
 def bare(*c):
     p = subprocess.run([e + "/game", "--data-dir", e, "--ui", ",".join(["vpad", "wait:30"] + sum(c, []))], env=env, text=True, capture_output=True, timeout=30); return p.returncode, [(int(l.split()[l.split().index("menu") + 1]), int(l.split()[l.split().index("row") + 1])) for l in p.stdout.split("\n") if l.startswith("held")]
-c, h = bare(H, tap(UP), tap(UP), H, tap(UP), tap(A), H, tap(DOWN), tap(A), H, tap(B), H, tap(B), H, tap(B), H, tap(A))
-ok("before a game: settings and Exit game in the list of files, B leads to the exit, A ends the program", c == 0 and [y for x, y in h] == [3, 1, 0, 0, 1, 3, 1] and h[0][0] == h[1][0] == h[5][0] and h[2][0] == 1 and h[3][0] == 7)
-c, h = bare(tap(DOWN), H, tap(A), H, tap(A), H, ["quit"]); ok("into a folder and out again: the line stands on .. or on the first ROM", [y for x, y in h] == [4, 2, 3])
+c, h = bare(H, tap(UP), tap(UP), H, tap(UP), tap(OK), H, tap(DOWN), tap(OK), H, tap(NO), H, tap(NO), H, tap(NO), H, tap(OK))
+ok("before a game: settings and Quit game in the list of files, the back button leads to it, OK ends the program", c == 0 and [y for x, y in h] == [3, 1, 0, 0, 1, 3, 1] and h[0][0] == h[1][0] == h[5][0] and h[2][0] == 1 and h[3][0] == 7)
+c, h = bare(tap(DOWN), H, tap(OK), H, tap(OK), H, ["quit"]); ok("into a folder and out again: the line stands on .. or on the first ROM", [y for x, y in h] == [4, 2, 3])
 # a switch of older versions, saved as Off, must not take the redrawn pictures away
 q = tempfile.mkdtemp(); subprocess.run([prog, "--script", "-", "--rom", rom, "--data-dir", q], input="BOOT\nWARP 0 0 0\nRUN 300\nSAVE %s/slot1.state\n" % q, text=True, capture_output=True); P2 = []
 for old in ("", "dx_pictures=0\ncolor=0\n"):
     open(q + "/settings.ini", "w").write(old); subprocess.run([prog, "--rom", rom, "--data-dir", q, "--window", "320x288", "--ui", "wait:10,ok,wait:20,key:F8," % () + ",".join("wait:4,shot:%s/p%d.ppm" % (q, z) for z in range(8)) + ",quit"], env=env, capture_output=True, timeout=60); f = open(q + "/p7.ppm", "rb").read(); P2.append((f.count(b"\xff\x84\x73"), f.count(b"\x5a\x73\x9c")))       # his light red dots (more of them without DX: the light line round him) and blue ones; the fires move by the clock
 ok("DX is one look: an old 'DX pictures: Off' is ignored", P2[0] == P2[1] and P2[0][0] > 100 and P2[0][1] == 0 and "dx_pictures" not in open(q + "/settings.ini").read()); shutil.rmtree(q)
+# the lower button accepts instead: chosen in the menu, kept, and the game's own buttons stay as they are
+q = tempfile.mkdtemp(); keep, d = d, q; r1 = run(tap(OK), ["wait:40"], tap(R3), tap(DOWN) * 3, tap(OK), tap(DOWN) * 3, H, tap(OK), H, tap(OK), H); s1 = SET(); os.remove(q + "/resume.state") if os.path.exists(q + "/resume.state") else None
+r2 = run(tap(OK), H, tap(NO), ["wait:40"], H, ask(A), ask(X), tap(R3), tap(OK), H); d = keep; shutil.rmtree(q)
+ok("the option Menu accepts: swaps the two buttons at once and after a restart, not in the game", r1[0][3] == 3 and r1[1][2] == r1[0][2] and r1[2][2] == 1 and s1["menu_lower_accepts"] == "1" and r2[0][2] == start_menu and [x[2] for x in r2[1:]] == [0] * 4 and r2[2][0] == 1 and r2[3][0] == 2)
 import zipfile
 data = open(rom, "rb").read(); wrong = bytearray(data); wrong[5000] ^= 1
 def zipped(name, how, *files):
