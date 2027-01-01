@@ -40,7 +40,7 @@ static int huff_get(In *i, const Huff *h) {
     for (int l = 1; l < 16; l++) { code |= bits(i, 1); int k = h->count[l]; if (i->bad) return -1; if (code - k < first) return h->sym[index + code - first]; index += k; first = (first + k) << 1; code <<= 1; }
     return -1;
 }
-static size_t inflate_to(const uint8_t *src, size_t n, uint8_t *d, size_t cap) {        /* deflate, RFC 1951; the number of bytes made, 0 = damaged or too long */
+static size_t inflate_to(const uint8_t *src, size_t n, uint8_t *d, size_t cap) {        /* deflate, RFC 1951; follows puff.c by Mark Adler (zlib licence, THIRD_PARTY_NOTICES.md); the number of bytes made, 0 = damaged or too long */
     static const uint16_t lb[29] = {3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258}, db[30] = {1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577};
     static const uint8_t le[29] = {0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0}, order[19] = {16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15};
     In i = {src, n, 0, 0, 0, 0}; size_t o = 0; int last;

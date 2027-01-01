@@ -44,3 +44,5 @@ Credits and licences: [CREDITS.md](CREDITS.md), [LICENSE](LICENSE).
 
 ## AI disclosure
 What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
+Code by others that is quoted or followed here, with its notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
