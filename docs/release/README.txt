@@ -106,8 +106,7 @@ STEAM DECK / LINUX
 WINDOWS
   Unpack the zip, put the ROM (as it is or in a zip of its own) beside
   GargoylesQuest.exe and start it.
-  Made on Linux. Opened on one Windows 11 PC (it starts and shows its screens);
-  not yet played on Windows.
+  Made on Linux. Opened on one Windows 11 PC (it starts and shows its screens).
 
 ANDROID (6.0 or newer)
   1. Copy GargoylesQuest-Android.apk to the device and open it. Android asks once
